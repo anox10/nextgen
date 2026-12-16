@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../lib/api';
+import { studentClassLabel } from '../lib/assignmentInstructions';
 
 interface Student {
   id: string;
@@ -63,7 +64,7 @@ export function TeacherClasses() {
   const classes = useMemo(() => {
     const groups = new Map<string, Student[]>();
     for (const student of panel?.students ?? []) {
-      const key = [student.grade, student.class_name].filter(Boolean).join(' · ') || 'Class not set';
+      const key = studentClassLabel(student);
       groups.set(key, [...(groups.get(key) ?? []), student]);
     }
     return [...groups.entries()];

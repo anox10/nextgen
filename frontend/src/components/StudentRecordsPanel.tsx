@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
+import { decodeAssignmentInstructions } from '../lib/assignmentInstructions';
 
 type Section = 'orders' | 'payments' | 'expenses' | 'deadlines' | 'prints';
 
@@ -31,6 +32,7 @@ interface DeadlineRecord {
   status: string;
   priority: string;
   course: string | null;
+  description: string | null;
 }
 
 interface FeeRequest {
@@ -317,7 +319,16 @@ export function StudentRecordsPanel({
                 <thead><tr><th className="p-2">Title</th><th className="p-2">Due</th><th className="p-2">Priority</th><th className="p-2">Status</th><th className="p-2">Actions</th></tr></thead>
                 <tbody>{deadlines.map((deadline) => (
                   <tr key={deadline.id} className="border-t border-stone/40">
-                    <td className="p-2">{deadline.title}{deadline.course ? ` · ${deadline.course}` : ''}</td>
+                    <td className="p-2">
+                      <p>{deadline.title}{deadline.course ? ` · ${deadline.course}` : ''}</p>
+                      {deadline.type === 'assignment' && (() => {
+                        const instructions = decodeAssignmentInstructions(deadline.description);
+                        return <div className="mt-1 space-y-1 text-xs text-[var(--muted)]">
+                          {instructions.text && <p className="whitespace-pre-wrap">{instructions.text}</p>}
+                          {instructions.audioDataUrl && <audio controls src={instructions.audioDataUrl} className="h-9 max-w-full" aria-label={`Audio instructions for ${deadline.title}`} />}
+                        </div>;
+                      })()}
+                    </td>
                     <td className="p-2">{formatDate(deadline.due_date)}</td>
                     <td className="p-2 capitalize">{deadline.priority}</td>
                     <td className="p-2 capitalize">{deadline.status}</td>

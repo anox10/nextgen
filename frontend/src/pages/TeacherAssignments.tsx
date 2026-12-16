@@ -1,9 +1,13 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api';
+import { decodeAssignmentInstructions, encodeAssignmentInstructions, studentClassLabel } from '../lib/assignmentInstructions';
 
 interface Student {
   id: string;
   full_name: string;
+  student_id?: string | null;
+  grade?: string | null;
+  class_name?: string | null;
 }
 
 interface Assignment {
@@ -23,7 +27,7 @@ interface TeacherPanel {
   students: Student[];
 }
 
-const emptyForm = { student_id: '', title: '', description: '', due_date: '', priority: 'medium', course: '' };
+const emptyForm = { student_id: '', title: '', description: '', audioDataUrl: '', due_date: '', priority: 'medium', course: '' };
 
 export function TeacherAssignments() {
   const [students, setStudents] = useState<Student[]>([]);
@@ -34,6 +38,18 @@ export function TeacherAssignments() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [recording, setRecording] = useState(false);
+  const [audioError, setAudioError] = useState('');
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const classGroups = useMemo(() => {
+    const groups = new Map<string, Student[]>();
+    for (const student of students) {
+      const label = studentClassLabel(student);
+      groups.set(label, [...(groups.get(label) ?? []), student]);
+    }
+    return [...groups.entries()];
+  }, [students]);
 
   const loadData = async () => {
     setLoading(true);
@@ -62,7 +78,7 @@ export function TeacherAssignments() {
     setSaving(true);
     const body = {
       title: form.title,
-      description: form.description || undefined,
+      description: encodeAssignmentInstructions({ text: form.description, audioDataUrl: form.audioDataUrl }),
       due_date: new Date(form.due_date).toISOString(),
       type: 'assignment',
       priority: form.priority,
@@ -73,11 +89,22 @@ export function TeacherAssignments() {
       if (editingId) {
         await apiRequest(`/api/deadlines/${editingId}`, { method: 'PUT', body: JSON.stringify(body) });
       } else {
-        await apiRequest('/api/deadlines', { method: 'POST', body: JSON.stringify(body) });
+        const recipients = form.student_id.startsWith('class:')
+          ? classGroups.find(([label]) => `class:${label}` === form.student_id)?.[1] ?? []
+          : students.filter((student) => student.id === form.student_id);
+        const results = await Promise.allSettled(recipients.map((student) => apiRequest('/api/deadlines', {
+          method: 'POST',
+          body: JSON.stringify({ ...body, student_id: student.id }),
+        })));
+        const successful = results.filter((result) => result.status === 'fulfilled').length;
+        setNotice(successful === recipients.length
+          ? recipients.length > 1 ? `Assignment created for all ${recipients.length} students in ${form.student_id.slice(6)}.` : 'Assignment created.'
+          : `Assignment saved for ${successful} of ${recipients.length} students.`);
+        if (successful !== recipients.length) setError(`Could not save the assignment for ${recipients.length - successful} student(s).`);
       }
       setForm({ ...emptyForm, student_id: students[0]?.id || '' });
       setEditingId('');
-      setNotice(editingId ? 'Assignment updated.' : 'Assignment created.');
+      if (editingId) setNotice('Assignment updated.');
       await loadData();
     } catch (saveError) {
       setError(`Could not save assignment: ${saveError instanceof Error ? saveError.message : 'Unknown error'}`);
@@ -93,11 +120,50 @@ export function TeacherAssignments() {
     setForm({
       student_id: assignment.student_id,
       title: assignment.title,
-      description: assignment.description || '',
+      description: decodeAssignmentInstructions(assignment.description).text,
+      audioDataUrl: decodeAssignmentInstructions(assignment.description).audioDataUrl,
       due_date: dueDate,
       priority: assignment.priority,
       course: assignment.course || '',
     });
+  };
+
+  const startRecording = async () => {
+    setAudioError('');
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setAudioError('Audio recording is not supported in this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) chunksRef.current.push(event.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        if (blob.size > 6 * 1024 * 1024) {
+          setAudioError('Recording is too large. Keep audio instructions under two minutes.');
+        } else {
+          const reader = new FileReader();
+          reader.onload = () => setForm((current) => ({ ...current, audioDataUrl: String(reader.result || '') }));
+          reader.readAsDataURL(blob);
+        }
+        stream.getTracks().forEach((track) => track.stop());
+        setRecording(false);
+      };
+      recorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+      window.setTimeout(() => {
+        if (recorder.state === 'recording') recorder.stop();
+      }, 120_000);
+    } catch {
+      setAudioError('Microphone access was not granted. Allow microphone access and try again.');
+    }
+  };
+
+  const stopRecording = () => {
+    if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
   };
 
   const deleteAssignment = async (assignment: Assignment) => {
@@ -125,14 +191,22 @@ export function TeacherAssignments() {
 
       <form onSubmit={submitAssignment} className="stat-card mb-6 grid gap-3 md:grid-cols-2">
         <h2 className="font-serif text-xl font-bold md:col-span-2">{editingId ? 'Edit assignment' : 'Create assignment'}</h2>
-        <label className="text-sm">Assigned student
+        <label className="text-sm">Assigned student or class
           <select required disabled={Boolean(editingId) || !students.length} value={form.student_id} onChange={(event) => setForm({ ...form, student_id: event.target.value })} className="login-input mt-1">
             <option value="">Select a student</option>
+            <optgroup label="Whole class">
+              {classGroups.map(([label, members]) => <option key={label} value={`class:${label}`}>{label} · {members.length} students</option>)}
+            </optgroup>
+            <optgroup label="Individual student">
             {students.map((student) => <option key={student.id} value={student.id}>{student.full_name}</option>)}
+            </optgroup>
           </select>
         </label>
         <label className="text-sm">Course
-          <input value={form.course} onChange={(event) => setForm({ ...form, course: event.target.value })} className="login-input mt-1" maxLength={100} />
+          <select value={form.course} onChange={(event) => setForm({ ...form, course: event.target.value })} className="login-input mt-1">
+            <option value="">Select a course</option>
+            {['CSE', 'IoT', 'Civil'].map((course) => <option key={course} value={course}>{course}</option>)}
+          </select>
         </label>
         <label className="text-sm md:col-span-2">Title
           <input required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className="login-input mt-1" maxLength={255} />
@@ -140,6 +214,17 @@ export function TeacherAssignments() {
         <label className="text-sm md:col-span-2">Instructions
           <textarea value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} className="login-input mt-1 min-h-20" />
         </label>
+        <div className="text-sm md:col-span-2">
+          <span className="font-medium">Audio instructions (optional)</span>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={() => void (recording ? stopRecording() : startRecording())} className="rounded-lg border border-stone px-4 py-2 font-medium text-[var(--dark)]">
+              {recording ? 'Stop recording' : form.audioDataUrl ? 'Record again' : 'Record audio'}
+            </button>
+            {recording && <span role="status" className="text-red-700">Recording… (max 2 minutes)</span>}
+            {form.audioDataUrl && !recording && <><audio controls src={form.audioDataUrl} className="h-10 max-w-full" /><button type="button" onClick={() => setForm((current) => ({ ...current, audioDataUrl: '' }))} className="text-sm underline">Remove audio</button></>}
+          </div>
+          {audioError && <p role="alert" className="mt-2 text-sm text-red-700">{audioError}</p>}
+        </div>
         <label className="text-sm">Due date
           <input required type="datetime-local" value={form.due_date} onChange={(event) => setForm({ ...form, due_date: event.target.value })} className="login-input mt-1" />
         </label>
