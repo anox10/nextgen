@@ -185,7 +185,7 @@ export const SchoolAccounts = {
   },
   async getAssignedStudents(teacherId) {
     const { rows } = await query(
-      `SELECT s.id, s.full_name, s.student_id, s.grade, s.class_name, s.status,
+      `SELECT s.id, s.full_name, s.student_id, s.department, s.grade, s.class_name, s.status,
               s.phone, s.enrollment_date, u.email
        FROM teacher_students ts
        JOIN students s ON s.id = ts.student_id

@@ -6,8 +6,7 @@ interface Student {
   email: string;
   full_name: string;
   student_id: string | null;
-  grade: string | null;
-  class_name: string | null;
+  department: string | null;
   status: string;
 }
 
@@ -44,7 +43,7 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [owner, setOwner] = useState<Owner | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [studentForm, setStudentForm] = useState({ full_name: '', email: '', password: '', student_id: '', grade: '', class_name: '' });
+  const [studentForm, setStudentForm] = useState({ full_name: '', email: '', password: '', student_id: '', department: '' });
   const [teacherForm, setTeacherForm] = useState({ full_name: '', email: '', password: '', subjects: '', hire_date: '', phone: '' });
   const [ownerForm, setOwnerForm] = useState({ full_name: '', email: '', password: '', phone: '' });
   const [editingStudent, setEditingStudent] = useState('');
@@ -160,12 +159,11 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
           body: JSON.stringify({
             ...studentForm,
             student_id: studentForm.student_id || undefined,
-            grade: studentForm.grade || undefined,
-            class_name: studentForm.class_name || undefined,
+            department: studentForm.department || undefined,
           }),
         });
       }
-      setStudentForm({ full_name: '', email: '', password: '', student_id: '', grade: '', class_name: '' });
+      setStudentForm({ full_name: '', email: '', password: '', student_id: '', department: '' });
       setEditingStudent('');
       setNotice(editingStudent ? 'Student updated.' : 'Student created.');
       await loadData();
@@ -300,23 +298,20 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
             <input required type="email" placeholder="Email" value={studentForm.email} onChange={(e) => setStudentForm({ ...studentForm, email: e.target.value })} className="login-input" />
             <input required={!editingStudent} minLength={12} type="password" placeholder={editingStudent ? 'New password (optional)' : 'Password (12+ characters)'} value={studentForm.password} onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })} className="login-input" />
             <input placeholder="Student number" value={studentForm.student_id} onChange={(e) => setStudentForm({ ...studentForm, student_id: e.target.value })} className="login-input" />
-            <div className="grid grid-cols-2 gap-2">
-              <input placeholder="Grade" value={studentForm.grade} onChange={(e) => setStudentForm({ ...studentForm, grade: e.target.value })} className="login-input" />
-              <input placeholder="Class" value={studentForm.class_name} onChange={(e) => setStudentForm({ ...studentForm, class_name: e.target.value })} className="login-input" />
-            </div>
+            <input placeholder="Department" value={studentForm.department} onChange={(e) => setStudentForm({ ...studentForm, department: e.target.value })} className="login-input" />
             <button className="login-btn" type="submit">{editingStudent ? 'Save student' : 'Create student'}</button>
-            {editingStudent && <button type="button" className="text-sm underline" onClick={() => { setEditingStudent(''); setStudentForm({ full_name: '', email: '', password: '', student_id: '', grade: '', class_name: '' }); }}>Cancel edit</button>}
+            {editingStudent && <button type="button" className="text-sm underline" onClick={() => { setEditingStudent(''); setStudentForm({ full_name: '', email: '', password: '', student_id: '', department: '' }); }}>Cancel edit</button>}
           </form>
           <div className="stat-card overflow-x-auto">
             <h2 className="mb-3 font-serif text-xl font-bold">Students</h2>
             <table className="w-full text-left text-sm">
-              <thead><tr><th className="p-2">Name</th><th className="p-2">Email</th><th className="p-2">Grade / Class</th><th className="p-2">Actions</th></tr></thead>
+              <thead><tr><th className="p-2">Name</th><th className="p-2">Email</th><th className="p-2">Department</th><th className="p-2">Actions</th></tr></thead>
               <tbody>{students.map((student) => (
                 <tr key={student.id} className="border-t border-stone/40">
                   <td className="p-2">{student.full_name}</td><td className="p-2">{student.email}</td>
-                  <td className="p-2">{[student.grade, student.class_name].filter(Boolean).join(' / ') || '—'}</td>
+                  <td className="p-2">{student.department || '—'}</td>
                   <td className="whitespace-nowrap p-2">
-                    <button className="mr-3 underline" onClick={() => { setEditingStudent(student.id); setStudentForm({ full_name: student.full_name, email: student.email, password: '', student_id: student.student_id || '', grade: student.grade || '', class_name: student.class_name || '' }); }}>Edit</button>
+                    <button className="mr-3 underline" onClick={() => { setEditingStudent(student.id); setStudentForm({ full_name: student.full_name, email: student.email, password: '', student_id: student.student_id || '', department: student.department || '' }); }}>Edit</button>
                     <button className="text-red-700 underline" onClick={() => void deleteRecord(`/api/admin/students/${student.id}`, 'student')}>Delete</button>
                   </td>
                 </tr>
@@ -384,7 +379,7 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
               <ul className="divide-y divide-stone/30">
                 {assignedStudents.map((student) => (
                   <li key={student.id} className="flex items-center justify-between gap-4 py-3 text-sm">
-                    <span>{student.full_name} · {student.email} <span className="text-soft">{[student.grade, student.class_name].filter(Boolean).join(' / ')}</span></span>
+                    <span>{student.full_name} · {student.email} <span className="text-soft">{student.department || ''}</span></span>
                     <button onClick={() => void unassignStudent(student.id)} className="text-red-700 underline">Unassign</button>
                   </li>
                 ))}

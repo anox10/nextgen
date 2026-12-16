@@ -27,7 +27,7 @@ The backend connects to local PostgreSQL using `PGHOST`, `PGPORT`, `PGDATABASE`,
 ## Tables
 
 - `users`: shared login identity, bcrypt hash, role, account status, timestamps.
-- `students`: student profile, grade/class, enrollment date, status, timestamps.
+- `students`: student profile, department, legacy grade/class placement, enrollment date, status, timestamps.
 - `teachers`: subjects, hire date, status, timestamps.
 - `admins`, `owners`: name, phone, timestamps.
 - `teacher_students`: teacher/student assignments; `teacher_attendance` is constrained to those assignments.
