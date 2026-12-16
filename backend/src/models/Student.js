@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 export const studentSchema = z.object({
   email: z.string().email().max(255),
-  password: z.string().min(12).max(128),
+  password: z.string().min(6).max(128),
   full_name: z.string().min(2).max(255),
   student_id: z.string().max(50).optional(),
   department: z.string().max(100).optional(),
@@ -20,7 +20,7 @@ export const studentSchema = z.object({
 
 export const studentUpdateSchema = z.object({
   email: z.string().email().max(255).optional(),
-  password: z.string().min(12).max(128).optional(),
+  password: z.string().min(6).max(128).optional(),
   full_name: z.string().min(2).max(255).optional(),
   student_id: z.string().max(50).nullable().optional(),
   department: z.string().max(100).nullable().optional(),

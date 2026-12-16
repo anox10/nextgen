@@ -298,7 +298,7 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
             <h2 className="font-serif text-xl font-bold">{editingStudent ? 'Edit student' : 'Create student'}</h2>
             <input required minLength={2} placeholder="Full name" value={studentForm.full_name} onChange={(e) => setStudentForm({ ...studentForm, full_name: e.target.value })} className="login-input" />
             <input required type="email" placeholder="Email" value={studentForm.email} onChange={(e) => setStudentForm({ ...studentForm, email: e.target.value })} className="login-input" />
-            <input required={!editingStudent} minLength={12} type="password" placeholder={editingStudent ? 'New password (optional)' : 'Password (12+ characters)'} value={studentForm.password} onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })} className="login-input" />
+            <input required={!editingStudent} minLength={6} type="password" placeholder={editingStudent ? 'New password (optional)' : 'Password (6+ characters)'} value={studentForm.password} onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })} className="login-input" />
             <input placeholder="Student number" value={studentForm.student_id} onChange={(e) => setStudentForm({ ...studentForm, student_id: e.target.value })} className="login-input" />
             <input placeholder="Department" value={studentForm.department} onChange={(e) => setStudentForm({ ...studentForm, department: e.target.value })} className="login-input" />
             <input placeholder="Year" value={studentForm.year} onChange={(e) => setStudentForm({ ...studentForm, year: e.target.value })} className="login-input" />
