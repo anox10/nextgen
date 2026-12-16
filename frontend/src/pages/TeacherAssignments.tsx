@@ -27,7 +27,7 @@ interface TeacherPanel {
   students: Student[];
 }
 
-const emptyForm = { student_id: '', title: '', description: '', audioDataUrl: '', due_date: '', priority: 'medium', course: '' };
+const emptyForm = { student_id: '', title: '', description: '', audioDataUrl: '', audioFileName: '', due_date: '', priority: 'medium', course: '' };
 
 export function TeacherAssignments() {
   const [students, setStudents] = useState<Student[]>([]);
@@ -42,6 +42,7 @@ export function TeacherAssignments() {
   const [audioError, setAudioError] = useState('');
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const audioFileRef = useRef<HTMLInputElement>(null);
   const classGroups = useMemo(() => {
     const groups = new Map<string, Student[]>();
     for (const student of students) {
@@ -78,7 +79,7 @@ export function TeacherAssignments() {
     setSaving(true);
     const body = {
       title: form.title,
-      description: encodeAssignmentInstructions({ text: form.description, audioDataUrl: form.audioDataUrl }),
+      description: encodeAssignmentInstructions({ text: form.description, audioDataUrl: form.audioDataUrl, audioFileName: form.audioFileName }),
       due_date: new Date(form.due_date).toISOString(),
       type: 'assignment',
       priority: form.priority,
@@ -122,6 +123,7 @@ export function TeacherAssignments() {
       title: assignment.title,
       description: decodeAssignmentInstructions(assignment.description).text,
       audioDataUrl: decodeAssignmentInstructions(assignment.description).audioDataUrl,
+      audioFileName: decodeAssignmentInstructions(assignment.description).audioFileName || '',
       due_date: dueDate,
       priority: assignment.priority,
       course: assignment.course || '',
@@ -145,7 +147,7 @@ export function TeacherAssignments() {
           setAudioError('Recording is too large. Keep audio instructions under two minutes.');
         } else {
           const reader = new FileReader();
-          reader.onload = () => setForm((current) => ({ ...current, audioDataUrl: String(reader.result || '') }));
+          reader.onload = () => setForm((current) => ({ ...current, audioDataUrl: String(reader.result || ''), audioFileName: '' }));
           reader.readAsDataURL(blob);
         }
         stream.getTracks().forEach((track) => track.stop());
@@ -164,6 +166,23 @@ export function TeacherAssignments() {
 
   const stopRecording = () => {
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+  };
+
+  const uploadAudio = (file?: File) => {
+    setAudioError('');
+    if (!file) return;
+    if (!file.type.startsWith('audio/')) {
+      setAudioError('Choose an audio file such as MP3, WAV, M4A, or WebM.');
+      return;
+    }
+    if (file.size > 6 * 1024 * 1024) {
+      setAudioError('Audio files must be 6 MB or smaller.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setForm((current) => ({ ...current, audioDataUrl: String(reader.result || ''), audioFileName: file.name }));
+    reader.onerror = () => setAudioError('Could not read this audio file. Please choose it again.');
+    reader.readAsDataURL(file);
   };
 
   const deleteAssignment = async (assignment: Assignment) => {
@@ -217,16 +236,26 @@ export function TeacherAssignments() {
         <div className="text-sm md:col-span-2">
           <span className="font-medium">Audio instructions (optional)</span>
           <div className="mt-2 flex flex-wrap items-center gap-3">
+            <input ref={audioFileRef} type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.webm" className="sr-only" onChange={(event) => uploadAudio(event.target.files?.[0])} aria-label="Choose audio instruction file" />
+            <button type="button" onClick={() => audioFileRef.current?.click()} className="rounded-lg border border-stone px-4 py-2 font-medium text-[var(--dark)]">Choose audio file</button>
+            <span className="text-xs text-[var(--muted)]">MP3, WAV, M4A or WebM · up to 6 MB</span>
+            <span className="text-xs text-[var(--muted)]">or</span>
             <button type="button" onClick={() => void (recording ? stopRecording() : startRecording())} className="rounded-lg border border-stone px-4 py-2 font-medium text-[var(--dark)]">
-              {recording ? 'Stop recording' : form.audioDataUrl ? 'Record again' : 'Record audio'}
+              {recording ? 'Stop recording' : form.audioDataUrl && !form.audioFileName ? 'Record again' : 'Record audio'}
             </button>
             {recording && <span role="status" className="text-red-700">Recording… (max 2 minutes)</span>}
-            {form.audioDataUrl && !recording && <><audio controls src={form.audioDataUrl} className="h-10 max-w-full" /><button type="button" onClick={() => setForm((current) => ({ ...current, audioDataUrl: '' }))} className="text-sm underline">Remove audio</button></>}
           </div>
+          {form.audioDataUrl && !recording && <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-stone/10 p-3">
+            <div className="min-w-0"><p className="truncate text-xs text-[var(--muted)]">{form.audioFileName || 'Recorded audio'}</p><audio controls src={form.audioDataUrl} className="mt-1 h-10 max-w-full" /></div>
+            <button type="button" onClick={() => { setForm((current) => ({ ...current, audioDataUrl: '', audioFileName: '' })); if (audioFileRef.current) audioFileRef.current.value = ''; }} className="text-sm underline">Remove</button>
+          </div>}
           {audioError && <p role="alert" className="mt-2 text-sm text-red-700">{audioError}</p>}
         </div>
         <label className="text-sm">Due date
-          <input required type="datetime-local" value={form.due_date} onChange={(event) => setForm({ ...form, due_date: event.target.value })} className="login-input mt-1" />
+          <input required type="date" value={form.due_date.split('T')[0] || ''} onChange={(event) => { const [, time] = form.due_date.split('T'); setForm({ ...form, due_date: event.target.value ? `${event.target.value}T${time || '09:00'}` : '' }); }} className="login-input mt-1" />
+        </label>
+        <label className="text-sm">Due time
+          <input required type="time" value={form.due_date.split('T')[1] || ''} onChange={(event) => { const [date] = form.due_date.split('T'); setForm({ ...form, due_date: date ? `${date}T${event.target.value}` : form.due_date }); }} className="login-input mt-1" />
         </label>
         <label className="text-sm">Priority
           <select value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })} className="login-input mt-1">

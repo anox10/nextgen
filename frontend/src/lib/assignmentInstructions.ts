@@ -1,6 +1,7 @@
 export interface AssignmentInstructions {
   text: string;
   audioDataUrl: string;
+  audioFileName?: string;
 }
 
 const AUDIO_PREFIX = 'campus-os-assignment:';
@@ -11,15 +12,16 @@ export function encodeAssignmentInstructions(value: AssignmentInstructions) {
 }
 
 export function decodeAssignmentInstructions(value: string | null | undefined): AssignmentInstructions {
-  if (!value?.startsWith(AUDIO_PREFIX)) return { text: value || '', audioDataUrl: '' };
+  if (!value?.startsWith(AUDIO_PREFIX)) return { text: value || '', audioDataUrl: '', audioFileName: '' };
   try {
     const parsed = JSON.parse(value.slice(AUDIO_PREFIX.length)) as Partial<AssignmentInstructions>;
     return {
       text: typeof parsed.text === 'string' ? parsed.text : '',
       audioDataUrl: typeof parsed.audioDataUrl === 'string' ? parsed.audioDataUrl : '',
+      audioFileName: typeof parsed.audioFileName === 'string' ? parsed.audioFileName : '',
     };
   } catch {
-    return { text: value, audioDataUrl: '' };
+    return { text: value, audioDataUrl: '', audioFileName: '' };
   }
 }
 
