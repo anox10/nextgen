@@ -1,5 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react';
-import { apiRequest, AuthenticatedUser } from '../lib/api';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { ApiError, apiRequest, AuthenticatedUser } from '../lib/api';
 
 interface Student {
   id: string;
@@ -57,9 +57,11 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const loadData = async () => {
-    setLoading(true);
-    setError('');
+  const loadData = useCallback(async (quiet = false) => {
+    if (!quiet) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const [panel, studentData, teacherData, ownerData] = await Promise.all([
         apiRequest<{ summary: Summary }>('/api/panels/admin'),
@@ -74,20 +76,63 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
         teacherData.teachers.some((teacher) => teacher.id === current) ? current : teacherData.teachers[0]?.id || '',
       );
       setOwner(ownerData.owner);
-      setOwnerForm(ownerData.owner ? {
-        full_name: ownerData.owner.full_name,
-        email: ownerData.owner.email,
-        password: '',
-        phone: ownerData.owner.phone || '',
-      } : { full_name: '', email: '', password: '', phone: '' });
+      if (!quiet) {
+        setOwnerForm(ownerData.owner ? {
+          full_name: ownerData.owner.full_name,
+          email: ownerData.owner.email,
+          password: '',
+          phone: ownerData.owner.phone || '',
+        } : { full_name: '', email: '', password: '', phone: '' });
+      }
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : 'Unable to load admin data.');
+      if (loadError instanceof ApiError && loadError.status === 401) {
+        onLogout();
+      } else if (!quiet) {
+        setError(loadError instanceof Error ? loadError.message : 'Unable to load admin data.');
+      }
     } finally {
-      setLoading(false);
+      if (!quiet) setLoading(false);
     }
-  };
+  }, [onLogout]);
 
-  useEffect(() => { void loadData(); }, []);
+  useEffect(() => { void loadData(); }, [loadData]);
+
+  useEffect(() => {
+    if (tab !== 'teachers') return;
+
+    let refreshing = false;
+    const refreshVisibleData = async () => {
+      if (document.visibilityState !== 'visible' || refreshing) return;
+      refreshing = true;
+      try {
+        await loadData(true);
+        if (assignmentTeacherId) {
+          const { students: teacherStudents } = await apiRequest<{ students: Student[] }>(
+            `/api/panels/teacher?teacher_id=${encodeURIComponent(assignmentTeacherId)}`,
+          );
+          setAssignedStudents(teacherStudents);
+        }
+      } catch (refreshError) {
+        if (refreshError instanceof ApiError && refreshError.status === 401) onLogout();
+      } finally {
+        refreshing = false;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void refreshVisibleData();
+    };
+    void refreshVisibleData();
+    window.addEventListener('focus', handleVisibilityChange);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    const refreshTimer = window.setInterval(() => void refreshVisibleData(), 30_000);
+
+    return () => {
+      window.removeEventListener('focus', handleVisibilityChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.clearInterval(refreshTimer);
+    };
+  }, [assignmentTeacherId, loadData, onLogout, tab]);
 
   useEffect(() => {
     if (tab !== 'teachers') return;
