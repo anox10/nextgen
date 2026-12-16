@@ -1,6 +1,11 @@
 import bcrypt from 'bcryptjs';
 import { pool } from '../database.js';
 
+const ownerConfigured = Boolean(process.env.SEED_OWNER_EMAIL || process.env.SEED_OWNER_PASSWORD);
+if (ownerConfigured && (!process.env.SEED_OWNER_EMAIL || !process.env.SEED_OWNER_PASSWORD)) {
+  throw new Error('SEED_OWNER_EMAIL and SEED_OWNER_PASSWORD must be set together');
+}
+
 const accounts = [
   {
     role: 'admin',
@@ -10,14 +15,14 @@ const accounts = [
     phone: process.env.SEED_ADMIN_PHONE || null,
     profileTable: 'admins',
   },
-  {
+  ...(ownerConfigured ? [{
     role: 'owner',
     email: process.env.SEED_OWNER_EMAIL,
     password: process.env.SEED_OWNER_PASSWORD,
-    name: process.env.SEED_OWNER_NAME,
+    name: process.env.SEED_OWNER_NAME || 'School Owner',
     phone: process.env.SEED_OWNER_PHONE || null,
     profileTable: 'owners',
-  },
+  }] : []),
 ];
 
 function validateEnvironment() {
@@ -68,7 +73,7 @@ async function seedSystemAccounts() {
       );
     }
     await client.query('COMMIT');
-    console.log('Admin and owner accounts are ready.');
+    console.log(ownerConfigured ? 'Admin and owner accounts are ready.' : 'Admin account is ready. No owner account was configured.');
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

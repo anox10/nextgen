@@ -158,7 +158,6 @@ router.delete('/teachers/:teacherId/students/:studentId', async (req, res, next)
 router.get('/owner', async (_req, res, next) => {
   try {
     const owner = await SchoolAccounts.findOwner();
-    if (!owner) return res.status(404).json({ error: 'Owner not found' });
     return res.json({ owner });
   } catch (error) {
     return next(error);

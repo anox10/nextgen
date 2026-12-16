@@ -13,16 +13,16 @@ The package manifest and shared build/deployment configuration stay at the repos
 
 The app uses Express, Vite, PostgreSQL, JWT, and bcrypt. In development, Express hosts the Vite frontend and API on the same address, `http://localhost:3000` by default. PostgreSQL runs locally on port `5432`.
 
-1. Copy `.env.example` to `.env`. The defaults connect to a local PostgreSQL database at `localhost:5432`; set a random `JWT_SECRET` of at least 32 characters and unique admin/owner seed credentials (`SEED_ADMIN_*` and `SEED_OWNER_*`; each password must be at least 12 characters). Do not commit `.env`.
+1. Copy `.env.example` to `.env`. The defaults connect to a local PostgreSQL database at `localhost:5432`; set a random `JWT_SECRET` of at least 32 characters and unique admin seed credentials (`SEED_ADMIN_*`; the password must be at least 12 characters). Owner accounts are optional and can be created later from the admin panel. Do not commit `.env`.
 2. Install dependencies: `npm install`.
 3. Start the local PostgreSQL service with `docker compose up -d postgres` (or start your local PostgreSQL installation).
 4. Apply the versioned schema/data migration: `npm run db:migrate`.
 5. Create the required singleton accounts: `npm run db:seed:system`.
 6. Start the whole app with `npm run dev` and open `http://localhost:3000/`.
 
-To run the web app and PostgreSQL together in Docker, use `docker compose up --build`; the browser still uses `http://localhost:3000/`. Then seed the admin and owner accounts with `docker compose exec app npm run db:seed:system`.
+To run the web app and PostgreSQL together in Docker, use `docker compose up --build`; the browser still uses `http://localhost:3000/`. Then seed the admin account with `docker compose exec app npm run db:seed:system`.
 
-The backend connects to local PostgreSQL using `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`; Docker Compose provides a local database service. Authentication is handled by the Express API with bcrypt and JWT. The migration moves existing student/teacher-role accounts into shared `users` authentication and the matching profile table, retaining student IDs used by orders, expenses, and deadlines. Passwords are stored as bcrypt hashes. PostgreSQL constraints enforce unique emails and at most one admin/owner; deferred constraint triggers require exactly one account and profile for each at transaction commit. Run the seed command after setting the seed variables before logging in; it creates missing accounts and is safe to rerun.
+The backend connects to local PostgreSQL using `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`; Docker Compose provides a local database service. Authentication is handled by the Express API with bcrypt and JWT. The migration moves existing student/teacher-role accounts into shared `users` authentication and the matching profile table, retaining student IDs used by orders, expenses, and deadlines. Passwords are stored as bcrypt hashes. PostgreSQL constraints enforce one admin account and profile, and allow zero or one owner. Run the seed command after setting the admin seed variables before logging in; it creates the admin account and is safe to rerun. An owner is seeded only when both owner seed email and password are provided.
 
 ## Tables
 

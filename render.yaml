@@ -23,9 +23,3 @@
         sync: false
       - key: SEED_ADMIN_NAME
         value: School Administrator
-      - key: SEED_OWNER_EMAIL
-        sync: false
-      - key: SEED_OWNER_PASSWORD
-        sync: false
-      - key: SEED_OWNER_NAME
-        value: School Owner

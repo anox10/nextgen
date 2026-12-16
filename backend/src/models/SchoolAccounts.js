@@ -146,12 +146,9 @@ export const SchoolAccounts = {
       const { rows: previousOwners } = await client.query(
         `SELECT id FROM users WHERE role = 'owner' FOR UPDATE`,
       );
-      if (!previousOwners.length) {
-        const error = new Error('The required owner account does not exist.');
-        error.status = 409;
-        throw error;
+      if (previousOwners.length) {
+        await client.query('DELETE FROM users WHERE id = $1', [previousOwners[0].id]);
       }
-      await client.query('DELETE FROM users WHERE id = $1', [previousOwners[0].id]);
       const passwordHash = await bcrypt.hash(data.password, 12);
       const { rows } = await client.query(
         `INSERT INTO users (email, password_hash, role) VALUES (LOWER($1), $2, 'owner') RETURNING id`,

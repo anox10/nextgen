@@ -65,7 +65,7 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
         apiRequest<{ summary: Summary }>('/api/panels/admin'),
         apiRequest<{ students: Student[] }>('/api/admin/students'),
         apiRequest<{ teachers: Teacher[] }>('/api/admin/teachers'),
-        apiRequest<{ owner: Owner }>('/api/admin/owner'),
+        apiRequest<{ owner: Owner | null }>('/api/admin/owner'),
       ]);
       setSummary(panel.summary);
       setStudents(studentData.students);
@@ -74,12 +74,12 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
         teacherData.teachers.some((teacher) => teacher.id === current) ? current : teacherData.teachers[0]?.id || '',
       );
       setOwner(ownerData.owner);
-      setOwnerForm({
+      setOwnerForm(ownerData.owner ? {
         full_name: ownerData.owner.full_name,
         email: ownerData.owner.email,
         password: '',
         phone: ownerData.owner.phone || '',
-      });
+      } : { full_name: '', email: '', password: '', phone: '' });
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : 'Unable to load admin data.');
     } finally {
@@ -208,6 +208,12 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
     setError('');
     const { password, ...details } = ownerForm;
     try {
+      if (!owner) {
+        await apiRequest('/api/admin/owner/replace', { method: 'POST', body: JSON.stringify(ownerForm) });
+        setNotice('Owner account created.');
+        await loadData();
+        return;
+      }
       await apiRequest('/api/admin/owner', {
         method: 'PATCH',
         body: JSON.stringify({ ...details, ...(password ? { password } : {}) }),
@@ -395,13 +401,15 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
           <form onSubmit={submitOwner} className="space-y-3">
             <input required minLength={2} placeholder="Full name" value={ownerForm.full_name} onChange={(e) => setOwnerForm({ ...ownerForm, full_name: e.target.value })} className="login-input" />
             <input required type="email" placeholder="Email" value={ownerForm.email} onChange={(e) => setOwnerForm({ ...ownerForm, email: e.target.value })} className="login-input" />
-            <input type="password" minLength={12} placeholder="New password (optional)" value={ownerForm.password} onChange={(e) => setOwnerForm({ ...ownerForm, password: e.target.value })} className="login-input" />
+            <input required={!owner} type="password" minLength={12} placeholder={owner ? 'New password (optional)' : 'Password (at least 12 characters)'} value={ownerForm.password} onChange={(e) => setOwnerForm({ ...ownerForm, password: e.target.value })} className="login-input" />
             <input placeholder="Phone" value={ownerForm.phone} onChange={(e) => setOwnerForm({ ...ownerForm, phone: e.target.value })} className="login-input" />
-            <button type="submit" className="login-btn">Save owner details</button>
+            <button type="submit" className="login-btn">{owner ? 'Save owner details' : 'Create owner account'}</button>
           </form>
-          <button onClick={() => void replaceOwner()} className="mt-4 rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700">
-            Replace sole owner account
-          </button>
+          {owner && (
+            <button onClick={() => void replaceOwner()} className="mt-4 rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700">
+              Replace sole owner account
+            </button>
+          )}
         </section>
       )}
     </main>
