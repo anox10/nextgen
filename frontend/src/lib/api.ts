@@ -55,3 +55,22 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   }
   return payload as T;
 }
+
+export async function apiDownload(path: string): Promise<Blob> {
+  const headers = new Headers();
+  const token = getAuthToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(`${API_BASE_URL}${path}`, { headers });
+  if (!response.ok) {
+    const responseText = await response.text();
+    let message = `Request failed with status ${response.status}`;
+    try {
+      const payload = JSON.parse(responseText) as { error?: string };
+      if (payload.error) message = payload.error;
+    } catch {
+      if (responseText) message = responseText.slice(0, 200);
+    }
+    throw new ApiError(message, response.status);
+  }
+  return response.blob();
+}

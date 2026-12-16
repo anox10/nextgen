@@ -1,8 +1,8 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { apiRequest } from '../lib/api';
+import { apiDownload, apiRequest } from '../lib/api';
 import { decodeAssignmentInstructions } from '../lib/assignmentInstructions';
 
-type Section = 'orders' | 'payments' | 'expenses' | 'deadlines' | 'prints';
+type Section = 'orders' | 'expenses' | 'deadlines' | 'prints';
 
 interface OrderRecord {
   id: string;
@@ -35,13 +35,6 @@ interface DeadlineRecord {
   description: string | null;
 }
 
-interface FeeRequest {
-  id: string;
-  amount: number | string;
-  status: string;
-  created_at: string;
-}
-
 interface PrintRequest {
   id: string;
   document_name: string;
@@ -51,11 +44,11 @@ interface PrintRequest {
   total: number | string;
   status: string;
   created_at: string;
+  has_document: boolean;
 }
 
 const SECTION_TITLES: Record<Section, string> = {
   orders: 'My orders',
-  payments: 'Fee payment requests',
   expenses: 'My expenses',
   deadlines: 'My deadlines',
   prints: 'Print requests',
@@ -70,19 +63,29 @@ function formatAmount(value: number | string, currency: string) {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(Number(value));
 }
 
+function formatOrderItems(description: string | null, type: string) {
+  if (!description) return type;
+  try {
+    const items = JSON.parse(description) as Array<{ name?: string; qty?: number }>;
+    if (Array.isArray(items) && items.length && items.every((item) => item.name)) {
+      return items.map((item) => `${item.name}${item.qty && item.qty > 1 ? ` × ${item.qty}` : ''}`).join(', ');
+    }
+  } catch {
+    // Older records may contain plain text rather than an item list.
+  }
+  return description;
+}
+
 export function StudentRecordsPanel({
   section,
-  onOpenFees,
   onOpenPrint,
   onOpenMenu,
 }: {
   section: Section;
-  onOpenFees: () => void;
   onOpenPrint: () => void;
   onOpenMenu: () => void;
 }) {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
-  const [payments, setPayments] = useState<FeeRequest[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
   const [deadlines, setDeadlines] = useState<DeadlineRecord[]>([]);
   const [prints, setPrints] = useState<PrintRequest[]>([]);
@@ -100,9 +103,6 @@ export function StudentRecordsPanel({
       if (section === 'orders') {
         const result = await apiRequest<{ orders: OrderRecord[] }>('/api/orders');
         setOrders(result.orders);
-      } else if (section === 'payments') {
-        const result = await apiRequest<{ requests: FeeRequest[] }>('/api/campus/fee-payment-requests');
-        setPayments(result.requests);
       } else if (section === 'expenses') {
         const result = await apiRequest<{ expenses: ExpenseRecord[] }>('/api/expenses');
         setExpenses(result.expenses);
@@ -184,6 +184,21 @@ export function StudentRecordsPanel({
     }
   };
 
+  const downloadPrintDocument = async (request: PrintRequest) => {
+    setError('');
+    try {
+      const blob = await apiDownload(`/api/campus/print-requests/${encodeURIComponent(request.id)}/document`);
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = request.document_name;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (downloadError) {
+      setError(downloadError instanceof Error ? downloadError.message : 'Could not download the print document.');
+    }
+  };
+
   const completeDeadline = async (id: string) => {
     setError('');
     setNotice('');
@@ -202,7 +217,6 @@ export function StudentRecordsPanel({
         <h1 className="font-serif text-4xl font-bold text-ink">{SECTION_TITLES[section]}</h1>
         <div className="flex flex-wrap gap-2">
           {section === 'orders' && <button className="rounded-lg bg-terracotta px-4 py-2 text-sm font-medium text-white" onClick={onOpenMenu}>Order food</button>}
-          {section === 'payments' && <button className="rounded-lg bg-terracotta px-4 py-2 text-sm font-medium text-white" onClick={onOpenFees}>Request payment</button>}
           {section === 'prints' && <button className="rounded-lg bg-terracotta px-4 py-2 text-sm font-medium text-white" onClick={onOpenPrint}>New print request</button>}
         </div>
       </header>
@@ -219,27 +233,10 @@ export function StudentRecordsPanel({
               <tbody>{orders.map((order) => (
                 <tr key={order.id} className="border-t border-stone/40">
                   <td className="p-2">{order.order_number}</td>
-                  <td className="p-2">{order.description || order.type}</td>
+                  <td className="p-2">{formatOrderItems(order.description, order.type)}</td>
                   <td className="p-2">{formatAmount(order.amount, order.currency || 'INR')}</td>
                   <td className="p-2 capitalize">{order.status}</td>
                   <td className="p-2">{formatDate(order.created_at)}</td>
-                </tr>
-              ))}</tbody>
-            </table>
-          )}
-        </section>
-      )}
-
-      {section === 'payments' && !loading && (
-        <section className="stat-card overflow-x-auto">
-          {payments.length === 0 ? <p className="text-sm text-soft">You have no fee payment requests.</p> : (
-            <table className="w-full text-left text-sm">
-              <thead><tr><th className="p-2">Amount</th><th className="p-2">Status</th><th className="p-2">Requested</th></tr></thead>
-              <tbody>{payments.map((request) => (
-                <tr key={request.id} className="border-t border-stone/40">
-                  <td className="p-2">{formatAmount(request.amount, 'INR')}</td>
-                  <td className="p-2 capitalize">{request.status}</td>
-                  <td className="p-2">{formatDate(request.created_at)}</td>
                 </tr>
               ))}</tbody>
             </table>
@@ -348,7 +345,7 @@ export function StudentRecordsPanel({
         <section className="stat-card overflow-x-auto">
           {prints.length === 0 ? <p className="text-sm text-soft">You have no print requests.</p> : (
             <table className="w-full text-left text-sm">
-              <thead><tr><th className="p-2">Document</th><th className="p-2">Pages</th><th className="p-2">Print</th><th className="p-2">Amount</th><th className="p-2">Status</th><th className="p-2">Requested</th></tr></thead>
+              <thead><tr><th className="p-2">Document</th><th className="p-2">Pages</th><th className="p-2">Print</th><th className="p-2">Amount</th><th className="p-2">Status</th><th className="p-2">Requested</th><th className="p-2">File</th></tr></thead>
               <tbody>{prints.map((request) => (
                 <tr key={request.id} className="border-t border-stone/40">
                   <td className="p-2">{request.document_name}</td>
@@ -357,6 +354,7 @@ export function StudentRecordsPanel({
                   <td className="p-2">{formatAmount(request.total, 'INR')}</td>
                   <td className="p-2 capitalize">{request.status}</td>
                   <td className="p-2">{formatDate(request.created_at)}</td>
+                  <td className="p-2">{request.has_document ? <button type="button" onClick={() => void downloadPrintDocument(request)} className="font-medium text-terracotta underline">Download</button> : '—'}</td>
                 </tr>
               ))}</tbody>
             </table>

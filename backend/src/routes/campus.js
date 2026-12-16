@@ -20,6 +20,7 @@ const cartSchema = z.object({
 
 const printRequestSchema = z.object({
   document_name: z.string().min(1).max(255),
+  document_data_url: z.string().max(7_000_100).optional(),
   pages: z.number().int().positive().max(1000),
   color_mode: z.enum(['bw', 'color']),
   binding: z.boolean().default(false),
@@ -33,7 +34,8 @@ const feePaymentSchema = z.object({
 router.get('/print-requests', authorize('student'), async (req, res, next) => {
   try {
     const { rows } = await query(
-      `SELECT id, document_name, pages, color_mode, binding, note, total, status, created_at
+      `SELECT id, document_name, pages, color_mode, binding, note, total, status, created_at,
+              document_data IS NOT NULL AS has_document
        FROM print_requests
        WHERE student_id = $1
        ORDER BY created_at DESC
@@ -41,6 +43,25 @@ router.get('/print-requests', authorize('student'), async (req, res, next) => {
       [req.user.id],
     );
     return res.json({ requests: rows });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.get('/print-requests/:id/document', authorize('student'), async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT document_name, document_data, document_mime_type
+       FROM print_requests WHERE id = $1 AND student_id = $2`,
+      [req.params.id, req.user.id],
+    );
+    const request = rows[0];
+    if (!request?.document_data) return res.status(404).json({ error: 'Print document not found' });
+    res.setHeader('Content-Type', request.document_mime_type || 'application/octet-stream');
+    res.setHeader('Content-Length', request.document_data.length);
+    const encodedName = encodeURIComponent(request.document_name).replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+    res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodedName}`);
+    return res.send(request.document_data);
   } catch (error) {
     return next(error);
   }
@@ -82,16 +103,27 @@ router.post('/orders', authorize('student'), validate(cartSchema), async (req, r
 
 router.post('/print-requests', authorize('student'), validate(printRequestSchema), async (req, res, next) => {
   try {
+    let documentData = null;
+    let documentMimeType = null;
+    if (req.body.document_data_url) {
+      const match = /^data:(application\/pdf|application\/msword|application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document|image\/png|image\/jpeg);base64,([A-Za-z0-9+/]+={0,2})$/.exec(req.body.document_data_url);
+      if (!match) return res.status(400).json({ error: 'Upload a PDF, Word document, PNG, or JPEG file.' });
+      documentMimeType = match[1];
+      documentData = Buffer.from(match[2], 'base64');
+      if (!documentData.length || documentData.length > 5 * 1024 * 1024) {
+        return res.status(400).json({ error: 'Print documents must be 5 MB or smaller.' });
+      }
+    }
     const costPerPage = req.body.color_mode === 'bw' ? 2 : 10;
     const total = req.body.pages * costPerPage + (req.body.binding ? 40 : 0);
     const { rows } = await query(
       `INSERT INTO print_requests
-        (student_id, document_name, pages, color_mode, binding, note, total)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+        (student_id, document_name, pages, color_mode, binding, note, total, document_data, document_mime_type)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING id, document_name, pages, color_mode, binding, note, total, status, created_at`,
       [
         req.user.id, req.body.document_name, req.body.pages, req.body.color_mode,
-        req.body.binding, req.body.note, total,
+        req.body.binding, req.body.note, total, documentData, documentMimeType,
       ],
     );
     return res.status(201).json({ request: rows[0] });

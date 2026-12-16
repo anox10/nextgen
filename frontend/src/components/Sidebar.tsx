@@ -1,4 +1,4 @@
-import { Home, Utensils, Printer as Print, ShoppingCart, Package, FileText, CreditCard, BarChart3, Clock, LogOut, Menu, X } from 'lucide-react';
+import { Home, Utensils, Printer as Print, ShoppingCart, Package, BarChart3, Clock, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface SidebarProps {
@@ -21,8 +21,6 @@ const NAV_STORE = [
 ];
 
 const NAV_SPACE = [
-  { id: 'fees', label: 'Fees & invoices', icon: FileText },
-  { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'expenses', label: 'Expenses', icon: BarChart3 },
   { id: 'deadlines', label: 'Deadlines', icon: Clock },
 ];

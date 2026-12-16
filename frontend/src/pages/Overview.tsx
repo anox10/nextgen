@@ -29,13 +29,6 @@ interface DeadlineRecord {
   status: string;
 }
 
-interface FeeRequest {
-  id: string;
-  amount: number | string;
-  status: string;
-  created_at: string;
-}
-
 interface PrintRequest {
   id: string;
   document_name: string;
@@ -55,14 +48,12 @@ interface OverviewData {
   orders: Order[];
   expenses: Expense[];
   deadlines: DeadlineRecord[];
-  payments: FeeRequest[];
   prints: PrintRequest[];
 }
 
 const QUICK_ACTIONS = [
   { label: 'Order food', icon: Utensils, action: 'Order food' },
   { label: 'Request print', icon: Printer, action: 'Request Xerox' },
-  { label: 'View payments', icon: CreditCard, action: 'View payments' },
   { label: 'View deadlines', icon: Bell, action: 'View deadlines' },
 ];
 
@@ -73,7 +64,6 @@ function formatAmount(value: number | string, currency: string) {
 export default function Overview({
   userName = 'Student',
   onQuickAction = () => {},
-  onOpenFees = () => {},
   onOpenXerox = () => {},
   onOpenNotif = () => {},
   onOpenProfile = () => {},
@@ -104,15 +94,13 @@ export default function Overview({
       apiRequest<{ orders: Order[] }>('/api/orders?limit=10'),
       apiRequest<{ expenses: Expense[] }>('/api/expenses?limit=10'),
       apiRequest<{ deadlines: DeadlineRecord[] }>('/api/deadlines?limit=10'),
-      apiRequest<{ requests: FeeRequest[] }>('/api/campus/fee-payment-requests'),
       apiRequest<{ requests: PrintRequest[] }>('/api/campus/print-requests'),
     ])
-      .then(([orders, expenses, deadlines, payments, prints]) => {
+      .then(([orders, expenses, deadlines, prints]) => {
         if (active) setData({
           orders: orders.orders,
           expenses: expenses.expenses,
           deadlines: deadlines.deadlines,
-          payments: payments.requests,
           prints: prints.requests,
         });
       })
@@ -149,13 +137,6 @@ export default function Overview({
         status: deadline.status,
         date: deadline.due_date,
       })),
-      ...data.payments.map((request) => ({
-        id: `payment-${request.id}`,
-        title: 'Fee payment request',
-        subtitle: formatAmount(request.amount, 'INR'),
-        status: request.status,
-        date: request.created_at,
-      })),
       ...data.prints.map((request) => ({
         id: `print-${request.id}`,
         title: `Print request: ${request.document_name}`,
@@ -176,7 +157,6 @@ export default function Overview({
     { title: 'Pending orders', value: data ? data.orders.filter((order) => order.status === 'pending').length.toString() : '—', detail: 'Your active food orders', icon: ShoppingCart },
     { title: 'Total expenses', value: data ? formatAmount(data.expenses.reduce((total, expense) => total + Number(expense.amount), 0), 'INR') : '—', detail: 'From your recent records', icon: CreditCard },
     { title: 'Upcoming deadlines', value: data ? data.deadlines.filter((deadline) => deadline.status !== 'completed' && new Date(deadline.due_date).getTime() >= Date.now()).length.toString() : '—', detail: 'Not marked complete', icon: Bell },
-    { title: 'Payment requests', value: data ? data.payments.length.toString() : '—', detail: 'Requests recorded', icon: CreditCard },
   ];
 
   return (
@@ -213,7 +193,7 @@ export default function Overview({
           <div className="absolute inset-0 z-0 bg-gradient-to-r from-transparent via-transparent to-black/20" />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
           {metrics.map((metric) => {
             const Icon = metric.icon;
             return (
@@ -266,7 +246,6 @@ export default function Overview({
                         onClick={() => {
                           if (action.action === 'Order food') onQuickAction(action.action);
                           else if (action.action === 'Request Xerox') onOpenXerox();
-                          else if (action.action === 'View payments') onQuickAction(action.action);
                           else onQuickAction(action.action);
                         }}
                         className="w-full text-left quick-action"
@@ -276,9 +255,6 @@ export default function Overview({
                       </button>
                     );
                   })}
-                  <button onClick={onOpenFees} className="w-full text-left quick-action">
-                    <CreditCard className="w-4 h-4" /><span className="text-xs font-medium">Request fee payment</span>
-                  </button>
                 </div>
                 <div className="w-32 flex items-center justify-center shrink-0"><GraduationIllustration /></div>
               </div>
@@ -295,7 +271,7 @@ export default function Overview({
           <div className="w-16 h-16 rounded-xl bg-white/80 border border-sage/30 flex items-center justify-center text-2xl shrink-0 shadow-sm">🏛️</div>
           <div className="flex-1 text-center md:text-left">
             <h2 className="font-serif text-2xl font-bold text-ink mb-1">Campus, made simpler.</h2>
-            <p className="text-sm text-soft">Food ordering, print requests and student finances — organised in one place.</p>
+            <p className="text-sm text-soft">Food ordering and campus services — organised in one place.</p>
           </div>
         </div>
       </main>

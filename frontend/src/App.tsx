@@ -3,7 +3,7 @@ import { Sidebar } from './components/Sidebar';
 import Overview from './pages/Overview';
 import FoodMenu from './pages/FoodMenu';
 import { TeacherLayout } from './components/TeacherLayout';
-import { FeesModal, CartModal, NotificationsModal, ProfileModal, CartItem } from './components/Modals';
+import { CartModal, NotificationsModal, ProfileModal, CartItem } from './components/Modals';
 import { AdminPanel } from './components/AdminPanel';
 import { OwnerPanel } from './components/OwnerPanel';
 import { StudentRecordsPanel } from './components/StudentRecordsPanel';
@@ -11,8 +11,8 @@ import Login from './components/Login';
 import { XeroxPrintPage } from './pages/XeroxPrintPage';
 import { apiRequest, AuthenticatedUser, clearAuthToken, getAuthToken } from './lib/api';
 
-type StudentRecordsSection = 'orders' | 'payments' | 'expenses' | 'deadlines' | 'prints';
-const STUDENT_RECORD_SECTIONS = new Set<string>(['orders', 'payments', 'expenses', 'deadlines', 'prints']);
+type StudentRecordsSection = 'orders' | 'expenses' | 'deadlines' | 'prints';
+const STUDENT_RECORD_SECTIONS = new Set<string>(['orders', 'expenses', 'deadlines', 'prints']);
 
 function isStudentRecordsSection(section: string): section is StudentRecordsSection {
   return STUDENT_RECORD_SECTIONS.has(section);
@@ -25,7 +25,6 @@ export default function App() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [actionError, setActionError] = useState('');
 
-  const [feesOpen, setFeesOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -73,7 +72,6 @@ export default function App() {
 
   const handleSidebarClick = (id: string) => {
     if (id === 'cart') return setCartOpen(true);
-    if (id === 'fees') return setFeesOpen(true);
     if (id === 'xerox') return setActiveItem('xerox');
     if (id === 'notifications') return setNotifOpen(true);
     setActiveItem(id);
@@ -82,9 +80,7 @@ export default function App() {
   const handleQuickAction = (action: string) => {
     if (action === 'Order food') setActiveItem('menu');
     if (action === 'Request Xerox') setActiveItem('xerox');
-    if (action === 'View fees') setFeesOpen(true);
     if (action === 'View orders') setActiveItem('orders');
-    if (action === 'View payments') setActiveItem('payments');
     if (action === 'View deadlines') setActiveItem('deadlines');
   };
 
@@ -99,7 +95,6 @@ export default function App() {
     setUser(null);
     setActiveItem('food');
     setCartItems([]);
-    setFeesOpen(false);
     setCartOpen(false);
     setNotifOpen(false);
     setProfileOpen(false);
@@ -117,6 +112,7 @@ export default function App() {
 
   const handlePrintRequest = async (request: {
     documentName: string;
+    documentDataUrl: string;
     pages: number;
     colorMode: 'bw' | 'color';
     binding: boolean;
@@ -126,18 +122,12 @@ export default function App() {
       method: 'POST',
       body: JSON.stringify({
         document_name: request.documentName,
+        document_data_url: request.documentDataUrl,
         pages: request.pages,
         color_mode: request.colorMode,
         binding: request.binding,
         note: request.note,
       }),
-    });
-  };
-
-  const handleFeePaymentRequest = async (amount: number) => {
-    await apiRequest('/api/campus/fee-payment-requests', {
-      method: 'POST',
-      body: JSON.stringify({ amount }),
     });
   };
 
@@ -194,7 +184,6 @@ export default function App() {
         <Overview
           userName={user.full_name}
           onQuickAction={handleQuickAction}
-          onOpenFees={() => setFeesOpen(true)}
           onOpenXerox={() => setActiveItem('xerox')}
           onOpenNotif={() => setNotifOpen(true)}
           onOpenProfile={() => setProfileOpen(true)}
@@ -216,13 +205,11 @@ export default function App() {
       {isStudentRecordsSection(activeItem) && (
         <StudentRecordsPanel
           section={activeItem}
-          onOpenFees={() => setFeesOpen(true)}
           onOpenPrint={() => setActiveItem('xerox')}
           onOpenMenu={() => setActiveItem('menu')}
         />
       )}
 
-      <FeesModal isOpen={feesOpen} onClose={() => setFeesOpen(false)} onPaySuccess={handleFeePaymentRequest} />
       <CartModal
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
