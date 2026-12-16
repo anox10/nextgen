@@ -1,4 +1,5 @@
-import { Home, Utensils, Printer as Print, ShoppingCart, Package, FileText, CreditCard, BarChart3, Clock, Bell, LogOut } from 'lucide-react';
+import { Home, Utensils, Printer as Print, ShoppingCart, Package, FileText, CreditCard, BarChart3, Clock, Bell, LogOut, Menu, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 interface SidebarProps {
   activeItem?: string;
@@ -38,8 +39,54 @@ export function Sidebar({
   userName = 'Demo Student',
   userRole = 'student',
 }: SidebarProps) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileNavOpen]);
+
+  const selectItem = (id: string) => {
+    onItemClick?.(id);
+    setMobileNavOpen(false);
+  };
+
   return (
-    <aside className="fixed left-0 top-0 h-full w-72 bg-slate-dark text-white overflow-y-auto flex flex-col z-20 shadow-xl">
+    <>
+      <div className="fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between bg-slate-panel px-4 shadow-md lg:hidden">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-terracotta text-lg font-bold text-white">C</div>
+          <span className="font-serif text-lg font-bold text-white">Campus OS</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen((open) => !open)}
+          aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-controls="student-navigation"
+          aria-expanded={mobileNavOpen}
+          className="rounded-lg p-2 text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          {mobileNavOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
+      </div>
+      {mobileNavOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileNavOpen(false)}
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+        />
+      )}
+      <aside id="student-navigation" aria-label="Student navigation" className={`fixed left-0 top-0 z-50 flex h-dvh w-72 max-w-[90vw] flex-col overflow-y-auto bg-slate-dark text-white shadow-xl transition-transform duration-200 motion-reduce:transition-none lg:h-full lg:w-72 lg:max-w-none lg:translate-x-0 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`}>
       {/* Logo Header */}
       <div className="flex items-center gap-3 px-6 py-6 bg-slate-panel border-b border-white/10 shrink-0">
         <div className="w-9 h-9 bg-terracotta rounded-xl flex items-center justify-center font-bold text-lg text-white shadow-md">
@@ -63,7 +110,7 @@ export function Sidebar({
               return (
                 <button
                   key={item.id}
-                  onClick={() => onItemClick?.(item.id)}
+                  onClick={() => selectItem(item.id)}
                   className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
                     isActive
                       ? 'bg-terracotta text-white shadow-md'
@@ -96,7 +143,7 @@ export function Sidebar({
               return (
                 <button
                   key={item.id}
-                  onClick={() => onItemClick?.(item.id)}
+                  onClick={() => selectItem(item.id)}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors ${
                     isActive
                       ? 'bg-terracotta text-white shadow-md'
@@ -119,7 +166,7 @@ export function Sidebar({
           <span className="not-italic text-[11px] text-white/30">Campus tasks, kept together.</span>
         </div>
         <button
-          onClick={onProfileClick}
+          onClick={() => { onProfileClick?.(); setMobileNavOpen(false); }}
           className="w-full flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer hover:bg-white/10 transition-colors text-left mb-3"
         >
           <div className="w-9 h-9 rounded-full bg-lavender/30 border border-lavender/50 flex items-center justify-center font-bold text-xs text-white">
@@ -139,6 +186,7 @@ export function Sidebar({
           <span className="font-medium">Sign out</span>
         </button>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }

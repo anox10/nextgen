@@ -65,7 +65,7 @@ export function XeroxModal({ isOpen, onClose, onSubmit }: { isOpen: boolean; onC
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-cream border border-stone/50 rounded-[2rem] max-w-lg w-full p-8 shadow-2xl relative">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[2rem] border border-stone/50 bg-cream p-5 shadow-2xl sm:p-8">
         <button onClick={onClose} className="absolute top-6 right-6 p-2 rounded-full hover:bg-stone/20 text-soft">
           <X className="w-5 h-5" />
         </button>
@@ -221,7 +221,7 @@ export function FeesModal({ isOpen, onClose, onPaySuccess }: { isOpen: boolean; 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-cream border border-stone/50 rounded-[2rem] max-w-lg w-full p-8 shadow-2xl relative">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[2rem] border border-stone/50 bg-cream p-5 shadow-2xl sm:p-8">
         <button onClick={onClose} className="absolute top-6 right-6 p-2 rounded-full hover:bg-stone/20 text-soft">
           <X className="w-5 h-5" />
         </button>
@@ -318,7 +318,7 @@ export function CartModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-cream border border-stone/50 rounded-[2rem] max-w-lg w-full p-8 shadow-2xl relative">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[2rem] border border-stone/50 bg-cream p-5 shadow-2xl sm:p-8">
         <button onClick={onClose} className="absolute top-6 right-6 p-2 rounded-full hover:bg-stone/20 text-soft">
           <X className="w-5 h-5" />
         </button>
@@ -410,7 +410,7 @@ export function NotificationsModal({ isOpen, onClose }: { isOpen: boolean; onClo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-cream border border-stone/50 rounded-[2rem] max-w-md w-full p-6 shadow-2xl relative">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[2rem] border border-stone/50 bg-cream p-5 shadow-2xl sm:p-6">
         <button onClick={onClose} className="absolute top-5 right-5 p-2 rounded-full hover:bg-stone/20 text-soft">
           <X className="w-5 h-5" />
         </button>
@@ -530,7 +530,7 @@ export function ProfileModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-cream border border-stone/50 rounded-[2rem] max-w-md w-full p-6 shadow-2xl relative">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-[2rem] border border-stone/50 bg-cream p-5 shadow-2xl sm:p-6">
         <button onClick={onClose} className="absolute top-5 right-5 p-2 rounded-full hover:bg-stone/20 text-soft">
           <X className="w-5 h-5" />
         </button>

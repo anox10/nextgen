@@ -1,4 +1,4 @@
-import { Home, Clock, LogOut, Users, FileText, CalendarDays, UserRound } from 'lucide-react';
+import { Home, Clock, LogOut, Users, FileText, CalendarDays, UserRound, Menu, X } from 'lucide-react';
 
 import { TeacherDashboard } from '../components/TeacherDashboard';
 import { TeacherAttendance } from '../pages/TeacherAttendance';
@@ -6,7 +6,7 @@ import { TeacherClasses } from '../pages/TeacherClasses';
 import { TeacherAssignments } from '../pages/TeacherAssignments';
 import { TeacherTimetable } from '../pages/TeacherTimetable';
 import { TeacherProfile } from '../pages/TeacherProfile';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface TeacherLayoutProps {
   onLogout?: () => void;
@@ -42,7 +42,22 @@ export function TeacherLayout({
   onProfileUpdated,
 }: TeacherLayoutProps) {
   const [currentSection, setCurrentSection] = useState(activeSection);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const PageComponent = TEACHER_PAGES[currentSection] || TEACHER_PAGES.dashboard;
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileNavOpen]);
 
   const pageContent = currentSection === 'dashboard'
     ? <TeacherDashboard key={currentSection} onNavigate={setCurrentSection} />
@@ -52,12 +67,37 @@ export function TeacherLayout({
 
   const handleNavClick = (id: string) => {
     if (TEACHER_PAGES[id]) setCurrentSection(id);
+    setMobileNavOpen(false);
   };
 
   return (
     <div className="min-h-screen bg-[var(--cream)]">
+      <div className="fixed inset-x-0 top-0 z-30 flex h-16 items-center justify-between bg-slate-panel px-4 shadow-md lg:hidden">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-terracotta text-lg font-bold text-white">C</div>
+          <span className="font-serif text-lg font-bold text-white">Campus OS</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileNavOpen((open) => !open)}
+          aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-controls="teacher-navigation"
+          aria-expanded={mobileNavOpen}
+          className="rounded-lg p-2 text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          {mobileNavOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
+      </div>
+      {mobileNavOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={() => setMobileNavOpen(false)}
+          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
+        />
+      )}
       {/* Teacher-only navigation */}
-      <aside className="fixed left-0 top-0 h-full w-72 bg-slate-dark text-white overflow-y-auto flex flex-col z-20 shadow-xl">
+      <aside id="teacher-navigation" aria-label="Teacher navigation" className={`fixed left-0 top-0 z-50 flex h-dvh w-72 max-w-[90vw] flex-col overflow-y-auto bg-slate-dark text-white shadow-xl transition-transform duration-200 motion-reduce:transition-none lg:h-full lg:w-72 lg:max-w-none lg:translate-x-0 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         {/* Logo Header */}
         <div className="flex items-center gap-3 px-6 py-6 bg-slate-panel border-b border-white/10 shrink-0">
           <div className="w-9 h-9 bg-terracotta rounded-xl flex items-center justify-center font-bold text-lg text-white shadow-md">
@@ -129,10 +169,10 @@ export function TeacherLayout({
       </aside>
 
       {/* Teacher Content Area */}
-      <main className="ml-72 min-h-screen bg-[var(--cream)] p-8 overflow-x-hidden">
+      <main className="min-h-screen overflow-x-hidden bg-[var(--cream)] px-4 pb-6 pt-20 sm:px-6 lg:ml-72 lg:p-8">
         {/* Teacher Header */}
         <header className="mb-8 max-w-2xl">
-          <h1 className="text-4xl font-serif font-bold tracking-tight text-[var(--dark)] mb-2">
+          <h1 className="mb-2 text-3xl font-serif font-bold tracking-tight text-[var(--dark)] sm:text-4xl">
             Welcome, {fullName}
           </h1>
           <p className="text-[var(--muted)] text-lg">

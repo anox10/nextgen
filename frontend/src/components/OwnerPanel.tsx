@@ -34,7 +34,7 @@ export function OwnerPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
   };
 
   return (
-    <main className="min-h-screen bg-cream px-6 py-8 md:px-12">
+    <main className="min-h-screen bg-cream px-4 py-6 sm:px-6 sm:py-8 md:px-12">
       <header className="mb-8 flex items-center justify-between">
         <div>
           <p className="text-xs uppercase tracking-widest text-terracotta">Owner panel</p>

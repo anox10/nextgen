@@ -181,7 +181,7 @@ export default function Overview({
 
   return (
     <div className="min-h-screen bg-cream flex justify-center">
-      <main className="ml-72 max-w-[1400px] mx-auto p-8 w-full">
+      <main className="mx-auto ml-0 w-full max-w-[1400px] px-4 pb-6 pt-20 sm:px-6 lg:ml-72 lg:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
           <div>
             <div className="text-[10px] uppercase tracking-widest text-terracotta font-semibold mb-1">
@@ -196,7 +196,7 @@ export default function Overview({
             </button>
             <button onClick={onOpenProfile} className="flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-white border border-stone/60 cursor-pointer hover:bg-stone/10 shadow-sm transition-colors">
               <div className="w-6 h-6 rounded-full bg-lavender/30 border border-lavender/50 flex items-center justify-center text-[10px] font-bold text-ink">{initials}</div>
-              <span className="text-sm font-medium text-ink">{userName}</span>
+              <span className="max-w-[48vw] truncate text-sm font-medium text-ink sm:max-w-none">{userName}</span>
               <span className="text-xs text-soft">▾</span>
             </button>
           </div>
@@ -206,7 +206,7 @@ export default function Overview({
 
         <div className="relative overflow-hidden rounded-2xl mb-8 h-64 lg:h-80 bg-slate-dark shadow-md">
           <div className="absolute inset-0 bg-[url('/images/campus.jpg')] bg-cover bg-center opacity-60" />
-          <div className="relative z-10 absolute top-0 left-0 pl-10 pt-10 lg:pl-14 lg:pt-14 text-left text-white drop-shadow-lg max-w-[60%]">
+          <div className="relative z-10 absolute top-0 left-0 max-w-[82%] pl-5 pt-6 text-left text-white drop-shadow-lg sm:max-w-[70%] sm:pl-10 sm:pt-10 lg:max-w-[60%] lg:pl-14 lg:pt-14">
             <h2 className="font-serif text-3xl md:text-4xl font-bold mb-2">Campus life, simplified.</h2>
             <p className="text-white/90 text-sm md:text-base">Food ordering, print requests and student finances — organised in one place.</p>
           </div>
@@ -256,7 +256,7 @@ export default function Overview({
             <div className="stat-card p-6 relative overflow-hidden">
               <h2 className="font-serif text-xl font-bold text-ink mb-1">Quick actions</h2>
               <p className="text-xs text-soft mb-4">Get things done in a few clicks.</p>
-              <div className="flex gap-4">
+              <div className="flex flex-col gap-4 sm:flex-row">
                 <div className="flex-1 space-y-2.5">
                   {QUICK_ACTIONS.map((action) => {
                     const Icon = action.icon;

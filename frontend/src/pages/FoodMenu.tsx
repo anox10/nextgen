@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { CartItem } from '../components/Modals';
 
@@ -11,16 +11,68 @@ const FOOD_ITEMS = [
   { id: 'f6', emoji: '🍰', title: 'Brownie', subtitle: 'Chocolate warm', price: 45 },
 ];
 
+interface FlyingItem {
+  id: number;
+  emoji: string;
+  x: number;
+  y: number;
+  deltaX: number;
+  deltaY: number;
+}
+
 export default function FoodMenu({ onAddToCart, cartCount, onOpenCart }: { onAddToCart: (item: CartItem) => void; cartCount: number; onOpenCart: () => void }) {
+  const cartButtonRef = useRef<HTMLButtonElement>(null);
+  const nextFlightId = useRef(0);
+  const [flyingItems, setFlyingItems] = useState<FlyingItem[]>([]);
+
+  const addItem = (item: typeof FOOD_ITEMS[number], source: HTMLButtonElement) => {
+    onAddToCart({ id: item.id, name: item.title, price: item.price, qty: 1, emoji: item.emoji });
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !cartButtonRef.current) return;
+    const sourceRect = source.getBoundingClientRect();
+    const cartRect = cartButtonRef.current.getBoundingClientRect();
+    const x = sourceRect.left + sourceRect.width / 2;
+    const y = sourceRect.top + sourceRect.height / 2;
+    const targetX = cartRect.left + cartRect.width / 2;
+    const targetY = cartRect.top + cartRect.height / 2;
+    const id = nextFlightId.current++;
+
+    setFlyingItems((previous) => [...previous, {
+      id,
+      emoji: item.emoji,
+      x,
+      y,
+      deltaX: targetX - x,
+      deltaY: targetY - y,
+    }]);
+  };
+
   return (
     <div className="min-h-screen bg-cream">
-      <main className="ml-72 max-w-[1200px] w-full p-10 pt-12 mx-auto">
-        <div className="flex items-center justify-between mb-8">
+      {flyingItems.map((flight) => (
+        <span
+          key={flight.id}
+          aria-hidden="true"
+          className="food-cart-flight"
+          style={{
+            left: flight.x,
+            top: flight.y,
+            '--flight-x': `${flight.deltaX}px`,
+            '--flight-y': `${flight.deltaY}px`,
+          } as React.CSSProperties}
+          onAnimationEnd={() => setFlyingItems((previous) => previous.filter((item) => item.id !== flight.id))}
+        >
+          {flight.emoji}
+        </span>
+      ))}
+      <main className="mx-auto ml-0 w-full max-w-[1200px] px-4 pb-8 pt-20 sm:px-6 lg:ml-72 lg:px-10 lg:pt-12">
+        <div className="mb-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="font-serif text-5xl font-bold text-ink leading-tight tracking-tight">Food Menu</h1>
+            <h1 className="font-serif text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl lg:text-5xl">Food Menu</h1>
             <p className="text-soft mt-2">Fresh campus canteen items, delivered in 15 mins.</p>
           </div>
           <button
+            ref={cartButtonRef}
             onClick={onOpenCart}
             className="flex items-center gap-2.5 px-5 py-3 rounded-full bg-terracotta text-white font-bold text-sm cursor-pointer hover:bg-terracotta/90 shadow-md transition-colors relative"
           >
@@ -46,7 +98,7 @@ export default function FoodMenu({ onAddToCart, cartCount, onOpenCart }: { onAdd
                 <div className="font-serif text-lg font-bold text-sage">₹{item.price}</div>
               </div>
               <button
-                onClick={() => onAddToCart({ id: item.id, name: item.title, price: item.price, qty: 1, emoji: item.emoji })}
+                onClick={(event) => addItem(item, event.currentTarget)}
                 className="w-full mt-4 py-2.5 rounded-xl bg-terracotta/10 text-terracotta font-bold text-xs hover:bg-terracotta hover:text-white transition-all flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <span>+</span>

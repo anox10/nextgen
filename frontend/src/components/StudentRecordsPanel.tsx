@@ -195,7 +195,7 @@ export function StudentRecordsPanel({
   };
 
   return (
-    <main className="ml-72 min-h-screen bg-cream p-8">
+    <main className="ml-0 min-h-screen bg-cream px-4 pb-6 pt-20 sm:px-6 lg:ml-72 lg:p-8">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-serif text-4xl font-bold text-ink">{SECTION_TITLES[section]}</h1>
         <div className="flex flex-wrap gap-2">

@@ -48,6 +48,14 @@ const attendanceSchema = z.object({
   student_id: z.string().uuid(),
   status: z.enum(['present', 'absent']),
   date: z.string().date().optional(),
+  period: z.union([z.literal(1), z.literal(2)]).default(1),
+});
+
+const bulkAttendanceSchema = z.object({
+  teacher_id: z.string().uuid().optional(),
+  status: z.enum(['present', 'absent']),
+  date: z.string().date().optional(),
+  period: z.union([z.literal(1), z.literal(2)]).default(1),
 });
 
 const panel = (...roles) => [authenticate, authorize(...roles)];
@@ -144,6 +152,8 @@ router.get('/teacher/attendance', ...panel('teacher', 'admin'), async (req, res,
   try {
     const parsedDate = z.string().date().safeParse(req.query.date);
     if (!parsedDate.success) return res.status(400).json({ error: 'A valid date is required' });
+    const parsedPeriod = z.coerce.number().int().min(1).max(2).safeParse(req.query.period ?? '1');
+    if (!parsedPeriod.success) return res.status(400).json({ error: 'Period must be 1 or 2' });
     const teacherId = req.user.role === 'admin' ? req.query.teacher_id : req.user.id;
     if (!teacherId) return res.status(400).json({ error: 'teacher_id is required for admin access' });
     const { rows } = await query(
@@ -151,9 +161,43 @@ router.get('/teacher/attendance', ...panel('teacher', 'admin'), async (req, res,
               a.attendance_date AS date, a.marked_at AS timestamp
        FROM teacher_attendance a
        JOIN students s ON s.id = a.student_id
-       WHERE a.teacher_id = $1 AND a.attendance_date = $2
+       WHERE a.teacher_id = $1 AND a.attendance_date = $2 AND a.period = $3
        ORDER BY s.full_name`,
-      [teacherId, parsedDate.data],
+      [teacherId, parsedDate.data, parsedPeriod.data],
+    );
+    const { rows: summaries } = await query(
+      `SELECT ts.student_id,
+              (COUNT(a.id) FILTER (WHERE a.status = 'present'))::int AS present_sessions,
+              COUNT(a.id)::int AS total_sessions,
+              CASE WHEN COUNT(a.id) = 0 THEN 0
+                   ELSE ROUND(COUNT(a.id) FILTER (WHERE a.status = 'present') * 100.0 / COUNT(a.id))::int
+              END AS attendance_percentage
+       FROM teacher_students ts
+       LEFT JOIN teacher_attendance a
+         ON a.teacher_id = ts.teacher_id AND a.student_id = ts.student_id
+       WHERE ts.teacher_id = $1
+       GROUP BY ts.student_id`,
+      [teacherId],
+    );
+    return res.json({ records: rows, summaries, period: parsedPeriod.data });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+router.post('/teacher/attendance/bulk', ...panel('teacher', 'admin'), validate(bulkAttendanceSchema), async (req, res, next) => {
+  try {
+    const teacherId = req.user.role === 'admin' ? req.body.teacher_id : req.user.id;
+    if (!teacherId) return res.status(400).json({ error: 'teacher_id is required for admin access' });
+    const { rows } = await query(
+      `INSERT INTO teacher_attendance (teacher_id, student_id, status, attendance_date, period)
+       SELECT teacher_id, student_id, $2, COALESCE($4::date, CURRENT_DATE), $3
+       FROM teacher_students
+       WHERE teacher_id = $1
+       ON CONFLICT (teacher_id, student_id, attendance_date, period)
+       DO UPDATE SET status = EXCLUDED.status, marked_at = NOW()
+       RETURNING id, student_id, status, attendance_date AS date, period, marked_at AS timestamp`,
+      [teacherId, req.body.status, req.body.period, req.body.date ?? null],
     );
     return res.json({ records: rows });
   } catch (error) {
@@ -166,16 +210,16 @@ router.post('/teacher/attendance', ...panel('teacher', 'admin'), validate(attend
     const teacherId = req.user.role === 'admin' ? req.body.teacher_id : req.user.id;
     if (!teacherId) return res.status(400).json({ error: 'teacher_id is required for admin access' });
     const { rows } = await query(
-      `INSERT INTO teacher_attendance (teacher_id, student_id, status, attendance_date)
-       SELECT $1, $2, $3, COALESCE($4::date, CURRENT_DATE)
+      `INSERT INTO teacher_attendance (teacher_id, student_id, status, attendance_date, period)
+       SELECT $1, $2, $3, COALESCE($4::date, CURRENT_DATE), $5
        WHERE EXISTS (
          SELECT 1 FROM teacher_students
          WHERE teacher_id = $1 AND student_id = $2
        )
-       ON CONFLICT (teacher_id, student_id, attendance_date)
+       ON CONFLICT (teacher_id, student_id, attendance_date, period)
        DO UPDATE SET status = EXCLUDED.status, marked_at = NOW()
-       RETURNING id, student_id, status, attendance_date AS date, marked_at AS timestamp`,
-      [teacherId, req.body.student_id, req.body.status, req.body.date ?? null],
+       RETURNING id, student_id, status, attendance_date AS date, period, marked_at AS timestamp`,
+      [teacherId, req.body.student_id, req.body.status, req.body.date ?? null, req.body.period],
     );
     if (!rows.length) return res.status(403).json({ error: 'Student is not assigned to this teacher' });
     return res.json({ record: rows[0] });

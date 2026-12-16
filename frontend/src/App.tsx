@@ -61,7 +61,6 @@ export default function App() {
       }
       return [...previous, newItem];
     });
-    setCartOpen(true);
   };
 
   const handleUpdateQty = (id: string, delta: number) => {
@@ -187,7 +186,7 @@ export default function App() {
       />
 
       {actionError && (
-        <div role="alert" className="fixed top-4 right-4 z-40 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 shadow">
+        <div role="alert" className="fixed right-4 top-20 z-40 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 shadow lg:top-4">
           {actionError}
           <button onClick={() => setActionError('')} className="ml-3 font-semibold underline">Dismiss</button>
         </div>
