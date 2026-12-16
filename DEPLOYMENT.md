@@ -1,0 +1,22 @@
+﻿# Deploying Nextgen
+
+## Services
+
+- GitHub repository: `nextgen` (public)
+- Frontend: Netlify static site, built from the root `dist/` output
+- API: Render web service from `render.yaml`
+- Database: Supabase PostgreSQL; the API connects with `DATABASE_URL`
+
+## Deploy steps
+
+1. Create a Supabase project and copy its PostgreSQL connection string (choose the direct connection string; if using the pooler, use session mode).
+2. In Render, create a Blueprint from this repository. Set `DATABASE_URL`, `CORS_ORIGIN`, and the four `SEED_ADMIN_*` / `SEED_OWNER_*` variables as prompted. `PGSSLMODE=require` is configured in the blueprint. Use unique seed passwords of at least 12 characters.
+3. After the API is live, run `npm run db:seed:system` once from the Render service shell. The API applies schema migrations at startup.
+4. In Netlify, import this repository and set `VITE_API_BASE_URL` to the Render service origin, for example `https://nextgen-api.onrender.com` (no trailing slash). Build settings come from `netlify.toml`.
+5. Set the Render `CORS_ORIGIN` value to the exact Netlify site origin, for example `https://nextgen.netlify.app`, then redeploy the API.
+
+The frontend login uses the admin email and password entered through the Render seed environment variables. Never place database URLs, JWT secrets, or seed passwords in frontend build variables or commit them to Git.
+
+## Local development
+
+Copy `.env.example` to `.env`, install packages with `npm ci`, start PostgreSQL, run `npm run db:migrate` and `npm run db:seed:system`, then run `npm run dev`. The app opens at `http://localhost:3000`.
