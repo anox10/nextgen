@@ -3,11 +3,12 @@ import { Sidebar } from './components/Sidebar';
 import Overview from './pages/Overview';
 import FoodMenu from './pages/FoodMenu';
 import { TeacherLayout } from './components/TeacherLayout';
-import { XeroxModal, FeesModal, CartModal, NotificationsModal, ProfileModal, CartItem } from './components/Modals';
+import { FeesModal, CartModal, NotificationsModal, ProfileModal, CartItem } from './components/Modals';
 import { AdminPanel } from './components/AdminPanel';
 import { OwnerPanel } from './components/OwnerPanel';
 import { StudentRecordsPanel } from './components/StudentRecordsPanel';
 import Login from './components/Login';
+import { XeroxPrintPage } from './pages/XeroxPrintPage';
 import { apiRequest, AuthenticatedUser, clearAuthToken, getAuthToken } from './lib/api';
 
 type StudentRecordsSection = 'orders' | 'payments' | 'expenses' | 'deadlines' | 'prints';
@@ -24,7 +25,6 @@ export default function App() {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [actionError, setActionError] = useState('');
 
-  const [xeroxOpen, setXeroxOpen] = useState(false);
   const [feesOpen, setFeesOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -74,14 +74,14 @@ export default function App() {
   const handleSidebarClick = (id: string) => {
     if (id === 'cart') return setCartOpen(true);
     if (id === 'fees') return setFeesOpen(true);
-    if (id === 'xerox') return setXeroxOpen(true);
+    if (id === 'xerox') return setActiveItem('xerox');
     if (id === 'notifications') return setNotifOpen(true);
     setActiveItem(id);
   };
 
   const handleQuickAction = (action: string) => {
     if (action === 'Order food') setActiveItem('menu');
-    if (action === 'Request Xerox') setXeroxOpen(true);
+    if (action === 'Request Xerox') setActiveItem('xerox');
     if (action === 'View fees') setFeesOpen(true);
     if (action === 'View orders') setActiveItem('orders');
     if (action === 'View payments') setActiveItem('payments');
@@ -99,7 +99,6 @@ export default function App() {
     setUser(null);
     setActiveItem('food');
     setCartItems([]);
-    setXeroxOpen(false);
     setFeesOpen(false);
     setCartOpen(false);
     setNotifOpen(false);
@@ -178,7 +177,6 @@ export default function App() {
         activeItem={activeItem}
         onItemClick={handleSidebarClick}
         onProfileClick={() => setProfileOpen(true)}
-        onBellClick={() => setNotifOpen(true)}
         cartCount={totalCartCount}
         onLogout={handleLogout}
         userName={user.full_name}
@@ -192,12 +190,12 @@ export default function App() {
         </div>
       )}
 
-      {(activeItem === 'food' || activeItem === 'overview') && (
+      {activeItem === 'food' && (
         <Overview
           userName={user.full_name}
           onQuickAction={handleQuickAction}
           onOpenFees={() => setFeesOpen(true)}
-          onOpenXerox={() => setXeroxOpen(true)}
+          onOpenXerox={() => setActiveItem('xerox')}
           onOpenNotif={() => setNotifOpen(true)}
           onOpenProfile={() => setProfileOpen(true)}
         />
@@ -209,16 +207,21 @@ export default function App() {
           onOpenCart={() => setCartOpen(true)}
         />
       )}
+      {activeItem === 'xerox' && (
+        <XeroxPrintPage
+          onSubmit={handlePrintRequest}
+          onNavigate={(destination) => setActiveItem(destination)}
+        />
+      )}
       {isStudentRecordsSection(activeItem) && (
         <StudentRecordsPanel
           section={activeItem}
           onOpenFees={() => setFeesOpen(true)}
-          onOpenPrint={() => setXeroxOpen(true)}
+          onOpenPrint={() => setActiveItem('xerox')}
           onOpenMenu={() => setActiveItem('menu')}
         />
       )}
 
-      <XeroxModal isOpen={xeroxOpen} onClose={() => setXeroxOpen(false)} onSubmit={handlePrintRequest} />
       <FeesModal isOpen={feesOpen} onClose={() => setFeesOpen(false)} onPaySuccess={handleFeePaymentRequest} />
       <CartModal
         isOpen={cartOpen}

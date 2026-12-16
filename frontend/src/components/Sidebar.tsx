@@ -1,11 +1,10 @@
-import { Home, Utensils, Printer as Print, ShoppingCart, Package, FileText, CreditCard, BarChart3, Clock, Bell, LogOut, Menu, X } from 'lucide-react';
+import { Home, Utensils, Printer as Print, ShoppingCart, Package, FileText, CreditCard, BarChart3, Clock, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 interface SidebarProps {
   activeItem?: string;
   onItemClick?: (id: string) => void;
   onProfileClick?: () => void;
-  onBellClick?: () => void;
   onLogout?: () => void;
   cartCount?: number;
   userName?: string;
@@ -22,12 +21,10 @@ const NAV_STORE = [
 ];
 
 const NAV_SPACE = [
-  { id: 'overview', label: 'Overview', icon: Home },
   { id: 'fees', label: 'Fees & invoices', icon: FileText },
   { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'expenses', label: 'Expenses', icon: BarChart3 },
   { id: 'deadlines', label: 'Deadlines', icon: Clock },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
 ];
 
 export function Sidebar({

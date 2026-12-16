@@ -206,11 +206,11 @@ export default function Overview({
 
         <div className="relative overflow-hidden rounded-2xl mb-8 h-64 lg:h-80 bg-slate-dark shadow-md">
           <div className="absolute inset-0 bg-[url('/images/campus.jpg')] bg-cover bg-center opacity-60" />
-          <div className="relative z-10 absolute top-0 left-0 max-w-[82%] pl-5 pt-6 text-left text-white drop-shadow-lg sm:max-w-[70%] sm:pl-10 sm:pt-10 lg:max-w-[60%] lg:pl-14 lg:pt-14">
+          <div className="absolute right-0 top-0 z-10 max-w-[82%] pr-5 pt-5 text-right text-white drop-shadow-lg sm:max-w-[70%] sm:pr-10 sm:pt-8 lg:max-w-[54%] lg:pr-14 lg:pt-10">
             <h2 className="font-serif text-3xl md:text-4xl font-bold mb-2">Campus life, simplified.</h2>
             <p className="text-white/90 text-sm md:text-base">Food ordering, print requests and student finances — organised in one place.</p>
           </div>
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-black/20" />
+          <div className="absolute inset-0 z-0 bg-gradient-to-r from-transparent via-transparent to-black/20" />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
