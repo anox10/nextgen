@@ -9,9 +9,9 @@
 
 ## Deploy steps
 
-1. Create a Supabase project and copy the PostgreSQL connection string from Connect → Session pooler. Session mode supports IPv4-only hosts and long-lived backend connections.
+1. Create a Supabase project and copy the PostgreSQL connection string from Connect â†’ Session pooler. Session mode supports IPv4-only hosts and long-lived backend connections.
 2. In Render, create a Blueprint from this repository. Set `DATABASE_URL`, `CORS_ORIGIN`, `SEED_ADMIN_EMAIL`, and `SEED_ADMIN_PASSWORD` as prompted. `PGSSLMODE=require` is configured in the blueprint. Use a unique admin password of at least 12 characters. Owner accounts are optional and can be created later from the admin panel.
-3. After the API is live, run `npm run db:seed:system` once from the Render service shell. The API applies schema migrations at startup.
+3. The Render start command applies migrations and seeds the admin account on startup. Seeding is idempotent and does not reset an existing admin password.
 4. In Netlify, import this repository and set `VITE_API_BASE_URL` to the Render service origin, for example `https://nextgen-api.onrender.com` (no trailing slash). Build settings come from `netlify.toml`.
 5. Set the Render `CORS_ORIGIN` value to the exact Netlify site origin, for example `https://nextgen.netlify.app`, then redeploy the API.
 
