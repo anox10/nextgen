@@ -6,6 +6,7 @@ import { TeacherLayout } from './components/TeacherLayout';
 import { CartModal, NotificationsModal, ProfileModal, CartItem } from './components/Modals';
 import { AdminPanel } from './components/AdminPanel';
 import { OwnerPanel } from './components/OwnerPanel';
+import { ServiceOwnerPanel } from './components/ServiceOwnerPanel';
 import { StudentRecordsPanel } from './components/StudentRecordsPanel';
 import Login from './components/Login';
 import { XeroxPrintPage } from './pages/XeroxPrintPage';
@@ -156,6 +157,9 @@ export default function App() {
   }
   if (user.role === 'admin') {
     return <AdminPanel user={user} onLogout={handleLogout} />;
+  }
+  if (user.role === 'canteen_owner' || user.role === 'xerox_owner') {
+    return <ServiceOwnerPanel user={user} onLogout={handleLogout} kind={user.role} />;
   }
   if (user.role === 'owner') {
     return <OwnerPanel user={user} onLogout={handleLogout} />;

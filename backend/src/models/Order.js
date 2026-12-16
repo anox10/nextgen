@@ -140,8 +140,8 @@ export const Order = {
         COUNT(*) as total_orders,
         SUM(amount) as total_amount,
         SUM(CASE WHEN status = 'paid' THEN amount ELSE 0 END) as paid_amount,
-        SUM(CASE WHEN status IN ('pending', 'partial') THEN amount ELSE 0 END) as pending_amount,
-        COUNT(CASE WHEN status = 'overdue' OR (status IN ('pending', 'partial') AND due_date < CURRENT_DATE) THEN 1 END) as overdue_count
+        SUM(CASE WHEN status IN ('pending', 'preparing', 'ready', 'partial') THEN amount ELSE 0 END) as pending_amount,
+        COUNT(CASE WHEN status = 'overdue' OR (status IN ('pending', 'preparing', 'ready', 'partial') AND due_date < CURRENT_DATE) THEN 1 END) as overdue_count
        FROM orders WHERE student_id = $1`,
       [studentId]
     );

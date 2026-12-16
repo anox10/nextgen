@@ -6,6 +6,15 @@ if (ownerConfigured && (!process.env.SEED_OWNER_EMAIL || !process.env.SEED_OWNER
   throw new Error('SEED_OWNER_EMAIL and SEED_OWNER_PASSWORD must be set together');
 }
 
+const canteenOwnerConfigured = Boolean(process.env.SEED_CANTEEN_OWNER_EMAIL || process.env.SEED_CANTEEN_OWNER_PASSWORD);
+if (canteenOwnerConfigured && (!process.env.SEED_CANTEEN_OWNER_EMAIL || !process.env.SEED_CANTEEN_OWNER_PASSWORD)) {
+  throw new Error('SEED_CANTEEN_OWNER_EMAIL and SEED_CANTEEN_OWNER_PASSWORD must be set together');
+}
+const xeroxOwnerConfigured = Boolean(process.env.SEED_XEROX_OWNER_EMAIL || process.env.SEED_XEROX_OWNER_PASSWORD);
+if (xeroxOwnerConfigured && (!process.env.SEED_XEROX_OWNER_EMAIL || !process.env.SEED_XEROX_OWNER_PASSWORD)) {
+  throw new Error('SEED_XEROX_OWNER_EMAIL and SEED_XEROX_OWNER_PASSWORD must be set together');
+}
+
 const accounts = [
   {
     role: 'admin',
@@ -23,6 +32,16 @@ const accounts = [
     phone: process.env.SEED_OWNER_PHONE || null,
     profileTable: 'owners',
   }] : []),
+  ...(canteenOwnerConfigured ? [{
+    role: 'canteen_owner', email: process.env.SEED_CANTEEN_OWNER_EMAIL,
+    password: process.env.SEED_CANTEEN_OWNER_PASSWORD, name: 'Canteen Owner',
+    profileTable: 'canteen_owners', minPasswordLength: 8,
+  }] : []),
+  ...(xeroxOwnerConfigured ? [{
+    role: 'xerox_owner', email: process.env.SEED_XEROX_OWNER_EMAIL,
+    password: process.env.SEED_XEROX_OWNER_PASSWORD, name: 'Xerox Shop Owner',
+    profileTable: 'xerox_owners', minPasswordLength: 8,
+  }] : []),
 ];
 
 function validateEnvironment() {
@@ -30,8 +49,8 @@ function validateEnvironment() {
     if (!account.email || !account.password || !account.name) {
       throw new Error(`Missing SEED_${account.role.toUpperCase()}_EMAIL, _PASSWORD, or _NAME`);
     }
-    if (account.password.length < 12) {
-      throw new Error(`${account.role} seed password must be at least 12 characters`);
+    if (account.password.length < (account.minPasswordLength || 12)) {
+      throw new Error(`${account.role} seed password must be at least ${account.minPasswordLength || 12} characters`);
     }
   }
 }
@@ -73,7 +92,7 @@ async function seedSystemAccounts() {
       );
     }
     await client.query('COMMIT');
-    console.log(ownerConfigured ? 'Admin and owner accounts are ready.' : 'Admin account is ready. No owner account was configured.');
+    console.log('Configured system and service owner accounts are ready.');
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;

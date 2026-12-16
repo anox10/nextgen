@@ -5,7 +5,7 @@ export interface AuthenticatedUser {
   id: string;
   email: string;
   full_name: string;
-  role: 'student' | 'teacher' | 'admin' | 'owner';
+  role: 'student' | 'teacher' | 'admin' | 'owner' | 'canteen_owner' | 'xerox_owner';
 }
 
 export class ApiError extends Error {

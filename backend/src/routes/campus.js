@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import express from 'express';
 import { z } from 'zod';
 import { query } from '../../../database/database.js';
@@ -13,7 +12,6 @@ const cartSchema = z.object({
   items: z.array(z.object({
     id: z.string().min(1).max(64),
     name: z.string().min(1).max(255),
-    price: z.number().positive().max(100000),
     qty: z.number().int().positive().max(100),
   })).min(1).max(50),
 });
@@ -48,12 +46,12 @@ router.get('/print-requests', authorize('student'), async (req, res, next) => {
   }
 });
 
-router.get('/print-requests/:id/document', authorize('student'), async (req, res, next) => {
+router.get('/print-requests/:id/document', authorize('student', 'xerox_owner'), async (req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT document_name, document_data, document_mime_type
-       FROM print_requests WHERE id = $1 AND student_id = $2`,
-      [req.params.id, req.user.id],
+       FROM print_requests WHERE id = $1 AND ($2::text = 'xerox_owner' OR student_id = $3)`,
+      [req.params.id, req.user.role, req.user.id],
     );
     const request = rows[0];
     if (!request?.document_data) return res.status(404).json({ error: 'Print document not found' });
@@ -85,15 +83,31 @@ router.get('/fee-payment-requests', authorize('student'), async (req, res, next)
 
 router.post('/orders', authorize('student'), validate(cartSchema), async (req, res, next) => {
   try {
-    const total = req.body.items.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const { rows: menuRows } = await query(
+      `SELECT id, name, price FROM canteen_menu_items
+       WHERE id = ANY($1::text[]) AND available = TRUE`,
+      [req.body.items.map((item) => item.id)],
+    );
+    const menuById = new Map(menuRows.map((item) => [item.id, item]));
+    if (req.body.items.some((item) => !menuById.has(item.id))) {
+      return res.status(400).json({ error: 'One or more items are unavailable. Refresh the menu and try again.' });
+    }
+    const orderedItems = req.body.items.map((item) => ({
+      id: item.id,
+      name: menuById.get(item.id).name,
+      price: Number(menuById.get(item.id).price),
+      qty: item.qty,
+    }));
+    const total = orderedItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const { rows: numberRows } = await query("SELECT 'order' || LPAD(nextval('campus_food_order_number_seq')::TEXT, 3, '0') AS order_number");
     const order = await Order.create({
       student_id: req.user.id,
-      order_number: `QC-${crypto.randomUUID()}`,
+      order_number: numberRows[0].order_number,
       type: 'other',
       amount: total,
       currency: 'INR',
       status: 'pending',
-      description: JSON.stringify(req.body.items),
+      description: JSON.stringify(orderedItems),
     });
     return res.status(201).json({ order });
   } catch (error) {

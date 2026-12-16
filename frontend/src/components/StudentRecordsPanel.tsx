@@ -232,7 +232,7 @@ export function StudentRecordsPanel({
               <thead><tr><th className="p-2">Order</th><th className="p-2">Items</th><th className="p-2">Amount</th><th className="p-2">Status</th><th className="p-2">Date</th></tr></thead>
               <tbody>{orders.map((order) => (
                 <tr key={order.id} className="border-t border-stone/40">
-                  <td className="p-2">{order.order_number}</td>
+                  <td className="p-2">{order.type === 'other' ? `#${order.order_number}` : order.order_number}</td>
                   <td className="p-2">{formatOrderItems(order.description, order.type)}</td>
                   <td className="p-2">{formatAmount(order.amount, order.currency || 'INR')}</td>
                   <td className="p-2 capitalize">{order.status}</td>

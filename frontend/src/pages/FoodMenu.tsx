@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { CartItem } from '../components/Modals';
+import { apiRequest } from '../lib/api';
 
 const FOOD_ITEMS = [
   { id: 'f1', emoji: '🍛', title: 'Masala Dosa', subtitle: 'Crispy + chutney', price: 40 },
@@ -21,9 +22,16 @@ interface FlyingItem {
 }
 
 export default function FoodMenu({ onAddToCart, cartCount, onOpenCart }: { onAddToCart: (item: CartItem) => void; cartCount: number; onOpenCart: () => void }) {
+  const [foodItems, setFoodItems] = useState(FOOD_ITEMS);
   const cartButtonRef = useRef<HTMLButtonElement>(null);
   const nextFlightId = useRef(0);
   const [flyingItems, setFlyingItems] = useState<FlyingItem[]>([]);
+
+  useEffect(() => {
+    apiRequest<{ items: Array<{ id: string; name: string; subtitle: string; emoji: string; price: number | string; available: boolean }> }>('/api/service-owners/menu')
+      .then(({ items }) => setFoodItems(items.filter((item) => item.available).map((item) => ({ id: item.id, title: item.name, subtitle: item.subtitle, emoji: item.emoji, price: Number(item.price) }))))
+      .catch(() => undefined);
+  }, []);
 
   const addItem = (item: typeof FOOD_ITEMS[number], source: HTMLButtonElement) => {
     onAddToCart({ id: item.id, name: item.title, price: item.price, qty: 1, emoji: item.emoji });
@@ -87,7 +95,7 @@ export default function FoodMenu({ onAddToCart, cartCount, onOpenCart }: { onAdd
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {FOOD_ITEMS.map((item) => (
+          {foodItems.map((item) => (
             <div key={item.id} className="stat-card p-6 rounded-[2rem] flex flex-col items-center justify-between min-h-[220px]">
               <div className="w-14 h-14 rounded-2xl bg-stone/20 flex items-center justify-center text-3xl mb-3">
                 {item.emoji}
