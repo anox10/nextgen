@@ -3,7 +3,7 @@ services:
     name: nextgen-api
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run db:migrate && npm run db:seed:system && npm run start:api
     healthCheckPath: /health
     envVars:
