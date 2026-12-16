@@ -3,7 +3,7 @@ import { Sidebar } from '../Sidebar';
 
 test('renders Sidebar with navigation items', () => {
   render(<Sidebar />);
-  expect(screen.getByText('Quiet Campus')).toBeInTheDocument();
+  expect(screen.getByText('Campus OS')).toBeInTheDocument();
   expect(screen.getByText('Campus Menu')).toBeInTheDocument();
   expect(screen.getByText('Xerox / Print')).toBeInTheDocument();
   expect(screen.getByText('Demo Student')).toBeInTheDocument();

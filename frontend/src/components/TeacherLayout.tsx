@@ -61,10 +61,10 @@ export function TeacherLayout({
         {/* Logo Header */}
         <div className="flex items-center gap-3 px-6 py-6 bg-slate-panel border-b border-white/10 shrink-0">
           <div className="w-9 h-9 bg-terracotta rounded-xl flex items-center justify-center font-bold text-lg text-white shadow-md">
-            q
+            C
           </div>
           <div>
-            <div className="font-serif text-xl font-bold tracking-tight text-white">Quiet Campus</div>
+            <div className="font-serif text-xl font-bold tracking-tight text-white">Campus OS</div>
             <div className="text-[10px] text-white/50 tracking-wider uppercase font-medium">YOUR CAMPUS, IN ORDER</div>
           </div>
         </div>

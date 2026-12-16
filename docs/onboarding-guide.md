@@ -1,7 +1,7 @@
-# Onboarding Guide: Quiet Campus
+# Onboarding Guide: Campus OS
 
 ## Overview
-Quiet Campus is a school management system that manages student/teacher records, orders, expenses, deadlines, print requests, and fee payments. It has a React + Vite frontend and an Express + Node.js backend connected to local PostgreSQL. Access is role-based: students, teachers, owners, and admins each have distinct panels and permissions.
+Campus OS is a school management system that manages student/teacher records, orders, expenses, deadlines, print requests, and fee payments. It has a React + Vite frontend and an Express + Node.js backend connected to local PostgreSQL. Access is role-based: students, teachers, owners, and admins each have distinct panels and permissions.
 
 ## Tech Stack
 | Layer | Technology | Version |

@@ -185,7 +185,7 @@ export default function Overview({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
           <div>
             <div className="text-[10px] uppercase tracking-widest text-terracotta font-semibold mb-1">
-              QUIET CAMPUS · {new Intl.DateTimeFormat(undefined, { dateStyle: 'full' }).format(new Date())}
+              CAMPUS OS · {new Intl.DateTimeFormat(undefined, { dateStyle: 'full' }).format(new Date())}
             </div>
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-ink leading-tight">{greeting}, {firstName}.</h1>
             <p className="text-soft mt-1">Here’s an overview of your campus activity.</p>
