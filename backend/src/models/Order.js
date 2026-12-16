@@ -89,9 +89,10 @@ export const Order = {
     params.push(limit, offset);
 
     const result = await query(
-      `SELECT o.*, s.full_name as student_name, s.email as student_email
+      `SELECT o.*, s.full_name as student_name, u.email as student_email
        FROM orders o
        JOIN students s ON o.student_id = s.id
+       JOIN users u ON u.id = s.id
        ${where}
        ORDER BY o.created_at DESC
        LIMIT $${paramIndex++} OFFSET $${paramIndex}`,

@@ -102,9 +102,10 @@ export const Deadline = {
     params.push(limit, offset);
 
     const result = await query(
-      `SELECT d.*, s.full_name as student_name, s.email as student_email
+      `SELECT d.*, s.full_name as student_name, u.email as student_email
        FROM deadlines d
        JOIN students s ON d.student_id = s.id
+       JOIN users u ON u.id = s.id
        ${where}
        ORDER BY d.due_date ASC
        LIMIT $${paramIndex++} OFFSET $${paramIndex}`,
