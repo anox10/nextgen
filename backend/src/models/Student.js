@@ -8,6 +8,7 @@ export const studentSchema = z.object({
   full_name: z.string().min(2).max(255),
   student_id: z.string().max(50).optional(),
   department: z.string().max(100).optional(),
+  year: z.string().max(30).optional(),
   grade: z.string().max(50).optional(),
   class_name: z.string().max(100).optional(),
   phone: z.string().max(20).optional(),
@@ -23,6 +24,7 @@ export const studentUpdateSchema = z.object({
   full_name: z.string().min(2).max(255).optional(),
   student_id: z.string().max(50).nullable().optional(),
   department: z.string().max(100).nullable().optional(),
+  year: z.string().max(30).nullable().optional(),
   grade: z.string().max(50).nullable().optional(),
   class_name: z.string().max(100).nullable().optional(),
   phone: z.string().max(20).nullable().optional(),
@@ -33,7 +35,7 @@ export const studentUpdateSchema = z.object({
   account_status: z.enum(['active', 'inactive']).optional(),
 });
 
-const STUDENT_COLUMNS = `s.id, u.email, s.full_name, s.student_id, s.department, s.grade, s.class_name,
+const STUDENT_COLUMNS = `s.id, u.email, s.full_name, s.student_id, s.department, s.academic_year AS year, s.grade, s.class_name,
   s.phone, s.address, s.date_of_birth, s.enrollment_date, s.status,
   s.created_at, s.updated_at, u.account_status`;
 
@@ -53,14 +55,14 @@ export const Student = {
       const { password: _password, email, ...profile } = validated;
       const { rows: studentRows } = await client.query(
         `INSERT INTO students
-          (id, full_name, student_id, department, grade, class_name, phone, address,
+          (id, full_name, student_id, department, academic_year, grade, class_name, phone, address,
            date_of_birth, enrollment_date, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10::date, CURRENT_DATE), $11)
-         RETURNING id, full_name, student_id, department, grade, class_name, phone, address,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, COALESCE($11::date, CURRENT_DATE), $12)
+         RETURNING id, full_name, student_id, department, academic_year AS year, grade, class_name, phone, address,
                    date_of_birth, enrollment_date, status, created_at, updated_at`,
         [
           studentId, profile.full_name, profile.student_id ?? null, profile.department ?? null,
-          profile.grade ?? null, profile.class_name ?? null, profile.phone ?? null, profile.address ?? null,
+          profile.year ?? null, profile.grade ?? null, profile.class_name ?? null, profile.phone ?? null, profile.address ?? null,
           profile.date_of_birth ?? null, profile.enrollment_date ?? null, profile.status,
         ],
       );
@@ -107,6 +109,7 @@ export const Student = {
     const validated = studentUpdateSchema.parse(data);
     const profileFields = ['full_name', 'student_id', 'department', 'grade', 'class_name', 'phone', 'address', 'date_of_birth', 'enrollment_date', 'status'];
     const profileValues = profileFields.filter((field) => validated[field] !== undefined);
+    if (validated.year !== undefined) profileValues.push('year');
     const client = await getClient();
     try {
       await client.query('BEGIN');
@@ -134,20 +137,20 @@ export const Student = {
         );
       }
 
-      const assignments = profileValues.map((field, index) => `${field} = $${index + 2}`);
+      const assignments = profileValues.map((field, index) => `${field === 'year' ? 'academic_year' : field} = $${index + 2}`);
       const profileValuesArray = profileValues.map((field) => validated[field]);
       let updated;
       if (assignments.length) {
         const { rows } = await client.query(
           `UPDATE students SET ${assignments.join(', ')}, updated_at = NOW()
-           WHERE id = $1 RETURNING id, full_name, student_id, department, grade, class_name,
+           WHERE id = $1 RETURNING id, full_name, student_id, department, academic_year AS year, grade, class_name,
              phone, address, date_of_birth, enrollment_date, status, created_at, updated_at`,
           [id, ...profileValuesArray],
         );
         updated = rows[0];
       } else {
         const { rows } = await client.query(
-          `SELECT id, full_name, student_id, department, grade, class_name, phone, address,
+          `SELECT id, full_name, student_id, department, academic_year AS year, grade, class_name, phone, address,
             date_of_birth, enrollment_date, status, created_at, updated_at
            FROM students WHERE id = $1`,
           [id],

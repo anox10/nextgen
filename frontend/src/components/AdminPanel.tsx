@@ -7,6 +7,7 @@ interface Student {
   full_name: string;
   student_id: string | null;
   department: string | null;
+  year: string | null;
   status: string;
 }
 
@@ -43,7 +44,7 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [owner, setOwner] = useState<Owner | null>(null);
   const [summary, setSummary] = useState<Summary | null>(null);
-  const [studentForm, setStudentForm] = useState({ full_name: '', email: '', password: '', student_id: '', department: '' });
+  const [studentForm, setStudentForm] = useState({ full_name: '', email: '', password: '', student_id: '', department: '', year: '' });
   const [teacherForm, setTeacherForm] = useState({ full_name: '', email: '', password: '', subjects: '', hire_date: '', phone: '' });
   const [ownerForm, setOwnerForm] = useState({ full_name: '', email: '', password: '', phone: '' });
   const [editingStudent, setEditingStudent] = useState('');
@@ -160,10 +161,11 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
             ...studentForm,
             student_id: studentForm.student_id || undefined,
             department: studentForm.department || undefined,
+            year: studentForm.year || undefined,
           }),
         });
       }
-      setStudentForm({ full_name: '', email: '', password: '', student_id: '', department: '' });
+      setStudentForm({ full_name: '', email: '', password: '', student_id: '', department: '', year: '' });
       setEditingStudent('');
       setNotice(editingStudent ? 'Student updated.' : 'Student created.');
       await loadData();
@@ -299,19 +301,20 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
             <input required={!editingStudent} minLength={12} type="password" placeholder={editingStudent ? 'New password (optional)' : 'Password (12+ characters)'} value={studentForm.password} onChange={(e) => setStudentForm({ ...studentForm, password: e.target.value })} className="login-input" />
             <input placeholder="Student number" value={studentForm.student_id} onChange={(e) => setStudentForm({ ...studentForm, student_id: e.target.value })} className="login-input" />
             <input placeholder="Department" value={studentForm.department} onChange={(e) => setStudentForm({ ...studentForm, department: e.target.value })} className="login-input" />
+            <input placeholder="Year" value={studentForm.year} onChange={(e) => setStudentForm({ ...studentForm, year: e.target.value })} className="login-input" />
             <button className="login-btn" type="submit">{editingStudent ? 'Save student' : 'Create student'}</button>
-            {editingStudent && <button type="button" className="text-sm underline" onClick={() => { setEditingStudent(''); setStudentForm({ full_name: '', email: '', password: '', student_id: '', department: '' }); }}>Cancel edit</button>}
+            {editingStudent && <button type="button" className="text-sm underline" onClick={() => { setEditingStudent(''); setStudentForm({ full_name: '', email: '', password: '', student_id: '', department: '', year: '' }); }}>Cancel edit</button>}
           </form>
           <div className="stat-card overflow-x-auto">
             <h2 className="mb-3 font-serif text-xl font-bold">Students</h2>
             <table className="w-full text-left text-sm">
-              <thead><tr><th className="p-2">Name</th><th className="p-2">Email</th><th className="p-2">Department</th><th className="p-2">Actions</th></tr></thead>
+              <thead><tr><th className="p-2">Name</th><th className="p-2">Email</th><th className="p-2">Department</th><th className="p-2">Year</th><th className="p-2">Actions</th></tr></thead>
               <tbody>{students.map((student) => (
                 <tr key={student.id} className="border-t border-stone/40">
                   <td className="p-2">{student.full_name}</td><td className="p-2">{student.email}</td>
-                  <td className="p-2">{student.department || '—'}</td>
+                  <td className="p-2">{student.department || '—'}</td><td className="p-2">{student.year || '—'}</td>
                   <td className="whitespace-nowrap p-2">
-                    <button className="mr-3 underline" onClick={() => { setEditingStudent(student.id); setStudentForm({ full_name: student.full_name, email: student.email, password: '', student_id: student.student_id || '', department: student.department || '' }); }}>Edit</button>
+                    <button className="mr-3 underline" onClick={() => { setEditingStudent(student.id); setStudentForm({ full_name: student.full_name, email: student.email, password: '', student_id: student.student_id || '', department: student.department || '', year: student.year || '' }); }}>Edit</button>
                     <button className="text-red-700 underline" onClick={() => void deleteRecord(`/api/admin/students/${student.id}`, 'student')}>Delete</button>
                   </td>
                 </tr>
@@ -379,7 +382,7 @@ export function AdminPanel({ user, onLogout }: { user: AuthenticatedUser; onLogo
               <ul className="divide-y divide-stone/30">
                 {assignedStudents.map((student) => (
                   <li key={student.id} className="flex items-center justify-between gap-4 py-3 text-sm">
-                    <span>{student.full_name} · {student.email} <span className="text-soft">{student.department || ''}</span></span>
+                    <span>{student.full_name} · {student.email} <span className="text-soft">{[student.department, student.year].filter(Boolean).join(' · ')}</span></span>
                     <button onClick={() => void unassignStudent(student.id)} className="text-red-700 underline">Unassign</button>
                   </li>
                 ))}
