@@ -10,7 +10,7 @@ router.use(authenticate, authorize('admin'));
 
 const teacherCreateSchema = z.object({
   email: z.string().email().max(255),
-  password: z.string().min(12).max(128),
+  password: z.string().min(7).max(128),
   full_name: z.string().min(2).max(255),
   subjects: z.array(z.string().min(1).max(100)).min(1),
   hire_date: z.string().date(),
@@ -19,7 +19,7 @@ const teacherCreateSchema = z.object({
 
 const teacherUpdateSchema = z.object({
   email: z.string().email().max(255).optional(),
-  password: z.string().min(12).max(128).optional(),
+  password: z.string().min(7).max(128).optional(),
   full_name: z.string().min(2).max(255).optional(),
   subjects: z.array(z.string().min(1).max(100)).optional(),
   hire_date: z.string().date().nullable().optional(),
